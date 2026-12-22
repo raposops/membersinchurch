@@ -1,0 +1,39 @@
+<%
+  const tab = typeof activeTab !== 'undefined' ? activeTab : 'programacao';
+  const podeLiderar = typeof isLiderJovens !== 'undefined' && isLiderJovens;
+%>
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200/80">
+  <div class="inline-flex items-center p-1 rounded-xl bg-slate-200/60 border border-slate-200/80 self-start overflow-x-auto max-w-full">
+    <a href="/jovens" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition <%= tab === 'programacao' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900' %>">
+      <i data-lucide="calendar-days" class="w-4 h-4"></i>
+      <span>Programação</span>
+    </a>
+    <a href="/jovens/equipe" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition <%= tab === 'equipe' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900' %>">
+      <i data-lucide="users" class="w-4 h-4"></i>
+      <span>Líderes & Participantes</span>
+    </a>
+    <a href="/jovens/comunidade" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition <%= tab === 'comunidade' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900' %>">
+      <i data-lucide="book-open" class="w-4 h-4"></i>
+      <span>Devocional & Oração</span>
+    </a>
+  </div>
+
+  <% if (podeLiderar) { %>
+    <% if (tab === 'programacao') { %>
+      <button type="button" onclick="abrirModalNovoEvento()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition self-start sm:self-auto cursor-pointer">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Novo Evento</span>
+      </button>
+    <% } else if (tab === 'comunidade') { %>
+      <button type="button" onclick="abrirModalDevocional()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition self-start sm:self-auto cursor-pointer">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Novo Devocional</span>
+      </button>
+    <% } else { %>
+      <a href="/cadastro_membros" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium border border-slate-200 transition self-start sm:self-auto">
+        <i data-lucide="user-plus" class="w-4 h-4 text-blue-600"></i>
+        <span>Cadastrar Membro</span>
+      </a>
+    <% } %>
+  <% } %>
+</div>

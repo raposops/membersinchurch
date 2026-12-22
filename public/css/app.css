@@ -1,0 +1,163 @@
+:root {
+  --brand-50: #eff6ff;
+  --brand-100: #dbeafe;
+  --brand-500: #3b82f6;
+  --brand-600: #2563eb;
+  --brand-700: #1d4ed8;
+  --indigo-600: #4f46e5;
+  --surface: #ffffff;
+  --canvas: #f7f9fc;
+  --ink-900: #0f172a;
+  --ink-700: #334155;
+  --ink-500: #64748b;
+  --border-subtle: #e2e8f0;
+}
+
+html, body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--ink-900);
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+/* Airy InChurch-inspired auth canvas */
+.auth-canvas {
+  background:
+    radial-gradient(900px circle at 88% 12%, rgba(79, 70, 229, 0.065), transparent 55%),
+    radial-gradient(750px circle at 12% 88%, rgba(37, 99, 235, 0.06), transparent 55%),
+    linear-gradient(180deg, #fafbfe 0%, #f4f7fb 100%);
+}
+
+/* Crisp SaaS form inputs */
+.ic-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  font-size: 0.9375rem;
+  color: var(--ink-900);
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.ic-input::placeholder {
+  color: #94a3b8;
+}
+
+.ic-input:hover {
+  border-color: #94a3b8;
+}
+
+.ic-input:focus,
+.ic-select:focus,
+.ic-textarea:focus {
+  outline: none;
+  border-color: var(--brand-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.ic-select {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  font-size: 0.9375rem;
+  color: var(--ink-900);
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ic-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 0.9375rem;
+  color: var(--ink-900);
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ic-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+/* Subtle SaaS cards */
+.ic-card {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02);
+}
+
+/* Sidebar active & hover items */
+.ic-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #475569;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ic-nav-link:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.ic-nav-link.is-active {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.ic-nav-link.is-active svg {
+  color: #2563eb;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.35s ease-out both;
+}

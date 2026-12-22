@@ -1,0 +1,114 @@
+<%- include('partials/head_modern', { pageTitle: 'Aniversariantes' }) %>
+<%
+  const hojeLista = Array.isArray(aniversariantesHoje) ? aniversariantesHoje : [];
+  const mesLista = Array.isArray(aniversariantesMes) ? aniversariantesMes : [];
+  const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const mesNome = meses[new Date().getMonth()];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'aniversariantes' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Aniversariantes' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-8 animate-fade-up">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Aniversariantes de <%= mesNome %></h2>
+          <p class="text-sm text-slate-500 mt-0.5">Celebre e envie mensagens de carinho aos membros da congregação.</p>
+        </div>
+        <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold self-start">
+          <i data-lucide="cake" class="w-4 h-4"></i>
+          <span><%= mesLista.length %> neste mês · <%= hojeLista.length %> hoje</span>
+        </div>
+      </div>
+
+      <!-- Aniversariantes de Hoje -->
+      <% if (hojeLista.length > 0) { %>
+        <section class="space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+            <h3 class="font-display text-base font-bold text-slate-900">Celebrando Hoje</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <% hojeLista.forEach(membro => {
+              const iniciais = (membro.nome || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('');
+              const dnFmt = membro.data_nascimento ? new Date(membro.data_nascimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '';
+            %>
+              <div class="ic-card p-6 border-blue-200/90 bg-gradient-to-b from-blue-50/50 to-white flex flex-col items-center text-center">
+                <% if (membro.foto) { %>
+                  <img src="<%= membro.foto %>" alt="<%= membro.nome %>" class="w-20 h-20 rounded-full object-cover border-2 border-blue-200 shadow-sm mb-3" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                  <div style="display:none" class="w-20 h-20 rounded-full bg-blue-600 text-white font-bold text-xl items-center justify-center mb-3"><%= iniciais %></div>
+                <% } else { %>
+                  <div class="w-20 h-20 rounded-full bg-blue-600 text-white font-bold text-xl flex items-center justify-center mb-3"><%= iniciais %></div>
+                <% } %>
+
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 mb-2">Hoje</span>
+                <h4 class="font-display text-base font-bold text-slate-900"><%= membro.nome %></h4>
+                <p class="text-xs text-slate-500 mt-1"><%= dnFmt %></p>
+
+                <a href="/enviar-parabens/<%= membro.id %>" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm shadow-blue-600/20 transition">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>Enviar Parabéns</span>
+                </a>
+              </div>
+            <% }); %>
+          </div>
+        </section>
+      <% } %>
+
+      <!-- Aniversariantes do Mês -->
+      <section class="space-y-4">
+        <h3 class="font-display text-base font-bold text-slate-900">Todos do Mês</h3>
+
+        <% if (mesLista.length > 0) { %>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <% mesLista.forEach(membro => {
+              const iniciais = (membro.nome || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('');
+              const dn = membro.data_nascimento ? new Date(membro.data_nascimento) : null;
+              const dnFmt = dn && !isNaN(dn.getTime()) ? dn.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—';
+              const foneLimpo = membro.telefone ? membro.telefone.replace(/\D/g, '') : '';
+            %>
+              <div class="ic-card p-4 flex items-center justify-between gap-3 hover:border-blue-300/80 transition">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <% if (membro.foto) { %>
+                    <img src="<%= membro.foto %>" alt="<%= membro.nome %>" class="w-12 h-12 rounded-full object-cover border border-slate-200 shrink-0" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                    <div style="display:none" class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-700 font-bold text-sm items-center justify-center shrink-0"><%= iniciais %></div>
+                  <% } else { %>
+                    <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-700 font-bold text-sm flex items-center justify-center shrink-0"><%= iniciais %></div>
+                  <% } %>
+                  <div class="min-w-0">
+                    <h4 class="text-sm font-semibold text-slate-900 truncate"><%= membro.nome %></h4>
+                    <p class="text-xs text-slate-500 inline-flex items-center gap-1 mt-0.5">
+                      <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                      <span><%= dnFmt %></span>
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <% if (foneLimpo) { %>
+                    <a href="https://wa.me/55<%= foneLimpo %>" target="_blank" rel="noopener" class="p-2 rounded-lg text-emerald-600 hover:bg-emerald-50 transition" title="Enviar WhatsApp">
+                      <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    </a>
+                  <% } %>
+                  <a href="/enviar-parabens/<%= membro.id %>" class="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition" title="Enviar parabéns por e-mail">
+                    <i data-lucide="mail" class="w-4 h-4"></i>
+                  </a>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% } else { %>
+          <div class="ic-card p-12 text-center text-slate-400">
+            <i data-lucide="cake" class="w-8 h-8 mx-auto mb-2 opacity-60"></i>
+            <p class="text-sm font-medium text-slate-600">Nenhum aniversariante encontrado neste mês.</p>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+
+<%- include('partials/footer_modern') %>

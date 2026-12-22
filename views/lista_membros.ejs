@@ -1,0 +1,208 @@
+<%- include('partials/head_modern', { pageTitle: 'Membros' }) %>
+<%
+  const lista = Array.isArray(membros) ? membros : [];
+  const podeGerenciar = (typeof isAdmin !== 'undefined' && isAdmin) || cargoUsuario === 'tesouraria' || cargoUsuario === 'pastores';
+  const ministeriosUnicos = [...new Set(lista.map(m => m.ministerio_nome).filter(Boolean))].sort();
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'membros' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Membros' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Page Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Diretório de Membros</h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            <span id="contadorMembros" class="font-semibold text-slate-700"><%= lista.length %></span> membros cadastrados na congregação
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <% if (podeGerenciar) { %>
+            <a href="/exportar/csv" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium border border-slate-200 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+              <span>CSV</span>
+            </a>
+            <a href="/exportar/pdf" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium border border-slate-200 transition">
+              <i data-lucide="file-text" class="w-4 h-4 text-rose-500"></i>
+              <span>PDF</span>
+            </a>
+            <a href="/cadastro_membros" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Novo Membro</span>
+            </a>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (typeof mensagem !== 'undefined' && mensagem) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span><%= mensagem %></span>
+        </div>
+      <% } %>
+
+      <!-- Search & Filter Bar -->
+      <div class="ic-card p-4 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Buscar por nome, e-mail ou telefone..."
+            class="ic-input pl-10"
+            oninput="filtrarMembros()"
+          />
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 md:w-auto">
+          <select id="filtroMinisterio" onchange="filtrarMembros()" class="ic-select sm:w-52">
+            <option value="">Todos os ministérios</option>
+            <% ministeriosUnicos.forEach(min => { %>
+              <option value="<%= min.toLowerCase() %>"><%= min %></option>
+            <% }) %>
+          </select>
+
+          <select id="filtroSexo" onchange="filtrarMembros()" class="ic-select sm:w-40">
+            <option value="">Todos os sexos</option>
+            <option value="masculino">Masculino</option>
+            <option value="feminino">Feminino</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Members Grid -->
+      <% if (lista.length === 0) { %>
+        <div class="ic-card p-12 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="users" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display text-base font-bold text-slate-900">Nenhum membro encontrado</h3>
+          <p class="text-sm text-slate-500 mt-1">Comece cadastrando o primeiro membro da sua igreja.</p>
+          <% if (podeGerenciar) { %>
+            <a href="/cadastro_membros" class="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Cadastrar Membro</span>
+            </a>
+          <% } %>
+        </div>
+      <% } else { %>
+        <div id="membrosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <% lista.forEach(membro => {
+            const iniciais = (membro.nome || 'M').trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('');
+            const nascFmt = membro.data_nascimento ? new Date(membro.data_nascimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'Não informado';
+            const foneLimpo = membro.telefone ? membro.telefone.replace(/\D/g, '') : '';
+          %>
+            <article
+              class="membro-card ic-card p-5 flex flex-col justify-between hover:border-blue-300/80 transition"
+              data-nome="<%= (membro.nome || '').toLowerCase() %>"
+              data-email="<%= (membro.email || '').toLowerCase() %>"
+              data-telefone="<%= (membro.telefone || '').toLowerCase() %>"
+              data-ministerio="<%= (membro.ministerio_nome || '').toLowerCase() %>"
+              data-sexo="<%= (membro.sexo || '').toLowerCase() %>"
+            >
+              <div>
+                <div class="flex items-start gap-3.5">
+                  <% if (membro.foto) { %>
+                    <img
+                      src="<%= membro.foto %>"
+                      alt="Foto de <%= membro.nome %>"
+                      class="w-12 h-12 rounded-full object-cover border border-slate-200 shrink-0"
+                      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                    />
+                    <div style="display:none" class="w-12 h-12 rounded-full bg-blue-50 text-blue-700 font-bold text-sm items-center justify-center shrink-0"><%= iniciais %></div>
+                  <% } else { %>
+                    <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-700 font-bold text-sm flex items-center justify-center shrink-0"><%= iniciais %></div>
+                  <% } %>
+
+                  <div class="min-w-0 flex-1">
+                    <h3 class="font-display text-sm font-bold text-slate-900 truncate" title="<%= membro.nome %>"><%= membro.nome %></h3>
+                    <span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 max-w-full truncate">
+                      <%= membro.ministerio_nome || 'Sem ministério' %>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="mt-4 space-y-2 text-xs text-slate-600">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <span><%= nascFmt %></span>
+                  </div>
+
+                  <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <% if (membro.telefone) { %>
+                      <a href="https://wa.me/55<%= foneLimpo %>" target="_blank" rel="noopener" class="text-emerald-600 hover:text-emerald-700 hover:underline font-medium truncate">
+                        <%= membro.telefone %>
+                      </a>
+                    <% } else { %>
+                      <span class="text-slate-400">Sem telefone</span>
+                    <% } %>
+                  </div>
+
+                  <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <span class="truncate" title="<%= membro.email || '' %>"><%= membro.email || 'Sem e-mail' %></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center gap-2">
+                <a href="/editar/<%= membro.id %>" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold border border-slate-200/80 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  <span>Editar</span>
+                </a>
+                <form action="/excluir/<%= membro.id %>" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este membro?');">
+                  <button type="submit" class="inline-flex items-center justify-center p-2 rounded-lg bg-slate-50 hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200/80 transition cursor-pointer" title="Excluir membro">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+
+        <div id="emptySearch" class="hidden ic-card p-10 text-center">
+          <i data-lucide="search-x" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+          <p class="text-sm font-semibold text-slate-700">Nenhum membro corresponde aos filtros aplicados.</p>
+        </div>
+      <% } %>
+    </main>
+  </div>
+
+  <script>
+    function filtrarMembros() {
+      const termo = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const min = (document.getElementById('filtroMinisterio')?.value || '').toLowerCase();
+      const sexo = (document.getElementById('filtroSexo')?.value || '').toLowerCase();
+      const cards = document.querySelectorAll('.membro-card');
+      let visiveis = 0;
+
+      cards.forEach(card => {
+        const matchTexto = !termo
+          || card.dataset.nome.includes(termo)
+          || card.dataset.email.includes(termo)
+          || card.dataset.telefone.includes(termo);
+        const matchMin = !min || card.dataset.ministerio === min;
+        const matchSexo = !sexo || card.dataset.sexo === sexo;
+
+        if (matchTexto && matchMin && matchSexo) {
+          card.classList.remove('hidden');
+          visiveis++;
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      const counter = document.getElementById('contadorMembros');
+      if (counter) counter.textContent = visiveis;
+      const empty = document.getElementById('emptySearch');
+      if (empty) empty.classList.toggle('hidden', visiveis > 0);
+    }
+  </script>
+
+<%- include('partials/footer_modern') %>

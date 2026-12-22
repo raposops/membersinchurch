@@ -1,0 +1,403 @@
+<%- include('partials/head_modern', { pageTitle: 'Assinatura e Planos' }) %>
+<%
+  const st = statusInfo || {};
+  const planoM = planos.MONTHLY;
+  const planoA = planos.YEARLY;
+  const listaFaturas = Array.isArray(faturas) ? faturas : [];
+  const aberta = typeof faturaAberta !== 'undefined' ? faturaAberta : null;
+  const cpfCnpjInicial = (admin && (admin.assinatura_cpf_cnpj || admin.igreja_cnpj)) || '';
+  const cicloAtual = (admin && admin.assinatura_ciclo === 'YEARLY') ? 'YEARLY' : 'MONTHLY';
+
+  const statusLabels = {
+    lifetime: { label: 'Licença Permanente', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+    trial: { label: 'Teste Grátis (14 dias)', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+    active: { label: 'Assinatura Ativa', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    overdue_grace: { label: 'Fatura em Atraso (Carência)', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+    overdue: { label: 'Fatura Vencida', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+    canceled: { label: 'Cancelada', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+    expired: { label: 'Período Encerrado', cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+  };
+  const badgeSt = statusLabels[st.statusEfetivo] || statusLabels.trial;
+
+  const faturaStatusMap = {
+    PENDING: { label: 'Aguardando pagamento', cls: 'bg-amber-50 text-amber-700' },
+    RECEIVED: { label: 'Pago', cls: 'bg-emerald-50 text-emerald-700' },
+    CONFIRMED: { label: 'Confirmado', cls: 'bg-emerald-50 text-emerald-700' },
+    RECEIVED_IN_CASH: { label: 'Pago', cls: 'bg-emerald-50 text-emerald-700' },
+    OVERDUE: { label: 'Vencido', cls: 'bg-rose-50 text-rose-700' },
+    REFUNDED: { label: 'Estornado', cls: 'bg-slate-100 text-slate-600' },
+    DELETED: { label: 'Cancelado', cls: 'bg-slate-100 text-slate-500' }
+  };
+
+  function fmtDataBR(d) {
+    if (!d) return '—';
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return String(d).slice(0, 10);
+    return dt.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+  }
+
+  function fmtMoeda(v) {
+    return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+  }
+
+  const beneficios = [
+    'Membros, Visitantes e Aniversariantes ilimitados',
+    'Ministérios com múltiplas funções e permissões automáticas',
+    'Louvor completo: escalas, repertório, setlist, cifras e transposição',
+    'Ministério de Jovens: programação, check-in, devocionais e mural de oração',
+    'Grupos Caseiros com mapa interativo e convite no WhatsApp',
+    'Batismos com certificado automático (modelo próprio ou padrão) em PDF',
+    'Agenda Unificada, Mural de Avisos (Modo Púlpito) e Financeiro'
+  ];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'assinatura' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Assinatura & Pagamentos' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-6xl w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Assinatura da Igreja</h2>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold border <%= badgeSt.cls %>">
+              <%= badgeSt.label %>
+            </span>
+          </div>
+          <p class="text-sm text-slate-500 mt-1">
+            Gerencie seu plano do Members In Church com cobrança recorrente segura via Asaas (Pix, Boleto ou Cartão).
+          </p>
+        </div>
+
+        <% if (admin && admin.asaas_subscription_id) { %>
+          <form action="/assinatura/sincronizar" method="POST">
+            <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer">
+              <i data-lucide="refresh-cw" class="w-4 h-4 text-blue-600"></i>
+              <span>Sincronizar faturas</span>
+            </button>
+          </form>
+        <% } %>
+      </div>
+
+      <!-- Alertas -->
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <% if (st.bloqueado) { %>
+        <div class="flex items-start gap-3 p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900">
+          <i data-lucide="lock" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-display text-base font-bold">Acesso temporariamente pausado</p>
+            <p class="text-sm text-rose-800 mt-0.5"><%= st.motivoBloqueio %></p>
+            <p class="text-xs text-rose-700 mt-1">Fique tranquilo: todos os cadastros da igreja permanecem 100% preservados e são liberados assim que o pagamento for confirmado.</p>
+          </div>
+        </div>
+      <% } %>
+
+      <!-- Status Resumo -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="ic-card p-5 space-y-1">
+          <p class="text-xs font-medium text-slate-500">Plano Atual</p>
+          <p class="font-display text-lg font-bold text-slate-900"><%= st.statusEfetivo === 'lifetime' ? 'Licença Permanente' : 'Plano Completo' %></p>
+          <p class="text-xs text-slate-500">
+            <%= st.statusEfetivo === 'lifetime' ? 'Acesso vitalício liberado · Sem cobrança' : (st.emTrial ? `Teste gratuito · ${st.diasRestantesTrial} dia(s) restante(s)` : (cicloAtual === 'YEARLY' ? 'Ciclo Anual (R$ 599,00/ano)' : 'Ciclo Mensal (R$ 59,90/mês)')) %>
+          </p>
+        </div>
+        <div class="ic-card p-5 space-y-1">
+          <p class="text-xs font-medium text-slate-500"><%= st.statusEfetivo === 'lifetime' ? 'Validade' : (st.emTrial ? 'Término do Trial' : 'Próxima Cobrança / Validade') %></p>
+          <p class="font-display text-lg font-bold text-slate-900">
+            <%= st.statusEfetivo === 'lifetime' ? 'Sem expiração' : (st.emTrial ? fmtDataBR(st.trialFim) : fmtDataBR(admin.assinatura_ativa_ate || admin.assinatura_proxima_cobranca)) %>
+          </p>
+          <p class="text-xs text-slate-500"><%= st.statusEfetivo === 'lifetime' ? 'Conta administrativa / testes liberada' : 'Sem fidelidade · Cancele quando quiser' %></p>
+        </div>
+        <div class="ic-card p-5 space-y-1">
+          <p class="text-xs font-medium text-slate-500">Gateway de Pagamento</p>
+          <div class="flex items-center gap-2">
+            <p class="font-display text-lg font-bold text-slate-900">Asaas</p>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase <%= asaasEnv === 'production' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' %>">
+              <%= asaasEnv === 'production' ? 'Produção' : 'Sandbox' %>
+            </span>
+          </div>
+          <p class="text-xs <%= asaasConfigurado ? 'text-emerald-600' : 'text-amber-600' %>">
+            <%= asaasConfigurado ? 'API conectada e pronta para cobranças' : 'Aguardando ASAAS_API_KEY no .env' %>
+          </p>
+        </div>
+      </section>
+
+      <!-- Fatura em aberto com QR Code Pix + Link Asaas -->
+      <% if (aberta) { %>
+        <section class="ic-card p-6 border-2 border-blue-200 bg-gradient-to-br from-blue-50/60 to-white space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
+                <i data-lucide="receipt" class="w-3 h-3"></i>
+                <span>Fatura aguardando pagamento</span>
+              </span>
+              <h3 class="font-display text-xl font-bold text-slate-900 mt-1.5">
+                <%= fmtMoeda(aberta.valor) %> · Vencimento <%= fmtDataBR(aberta.vencimento) %>
+              </h3>
+              <p class="text-xs text-slate-600 mt-0.5">
+                Assim que o pagamento via Pix ou Cartão for confirmado pelo Asaas, o acesso é liberado automaticamente.
+              </p>
+            </div>
+            <% if (aberta.invoice_url) { %>
+              <a href="<%= aberta.invoice_url %>" target="_blank" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition shrink-0">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+                <span>Pagar na Fatura Asaas</span>
+              </a>
+            <% } %>
+          </div>
+
+          <% if (aberta.pix_qr_code || aberta.pix_payload) { %>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-3 border-t border-blue-100 items-center">
+              <% if (aberta.pix_qr_code) { %>
+                <div class="sm:col-span-3 flex justify-center">
+                  <img src="data:image/png;base64,<%= aberta.pix_qr_code %>" alt="QR Code Pix" class="w-36 h-36 rounded-xl border border-slate-200 bg-white p-2" />
+                </div>
+              <% } %>
+              <div class="<%= aberta.pix_qr_code ? 'sm:col-span-9' : 'sm:col-span-12' %> space-y-2">
+                <p class="text-xs font-semibold text-slate-700">Pix Copia e Cola (liberação instantânea)</p>
+                <div class="flex gap-2">
+                  <input id="pixPayloadInput" type="text" readonly value="<%= aberta.pix_payload || '' %>" class="ic-input py-2 text-xs font-mono bg-white flex-1" />
+                  <button type="button" onclick="copiarPix()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+                    Copiar Pix
+                  </button>
+                </div>
+                <% if (aberta.bank_slip_url) { %>
+                  <a href="<%= aberta.bank_slip_url %>" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>Baixar Boleto Bancário (PDF)</span>
+                  </a>
+                <% } %>
+              </div>
+            </div>
+          <% } %>
+        </section>
+      <% } %>
+
+      <!-- Seleção do Plano + Checkout Asaas -->
+      <form action="/assinatura/assinar" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Card Mensal -->
+            <label class="relative block cursor-pointer">
+              <input type="radio" name="ciclo" value="MONTHLY" class="peer sr-only" <%= cicloAtual !== 'YEARLY' ? 'checked' : '' %> />
+              <div class="ic-card p-5 h-full border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/30 transition space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Mensal</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold"><%= planoM.badge %></span>
+                </div>
+                <div>
+                  <div class="flex items-baseline gap-1">
+                    <span class="font-display text-3xl font-extrabold text-slate-900">R$ 59,90</span>
+                    <span class="text-xs text-slate-500">/mês</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">Cobrança mensal recorrente. Cancele a qualquer momento.</p>
+                </div>
+              </div>
+            </label>
+
+            <!-- Card Anual -->
+            <label class="relative block cursor-pointer">
+              <input type="radio" name="ciclo" value="YEARLY" class="peer sr-only" <%= cicloAtual === 'YEARLY' ? 'checked' : '' %> />
+              <div class="ic-card p-5 h-full border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/30 transition space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Anual</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold"><%= planoA.badge %></span>
+                </div>
+                <div>
+                  <div class="flex items-baseline gap-1">
+                    <span class="font-display text-3xl font-extrabold text-slate-900">R$ 599,00</span>
+                    <span class="text-xs text-slate-500">/ano</span>
+                  </div>
+                  <p class="text-xs text-emerald-700 font-medium mt-1">
+                    Equivale a R$ 49,92/mês · Economize R$ 119,80
+                  </p>
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <!-- Lista de tudo incluso -->
+          <div class="ic-card p-5 sm:p-6 space-y-3">
+            <h3 class="font-display text-sm font-bold text-slate-900">Tudo incluído no Plano Completo</h3>
+            <ul class="grid grid-cols-1 gap-2">
+              <% beneficios.forEach(b => { %>
+                <li class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-600">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                  <span><%= b %></span>
+                </li>
+              <% }) %>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Coluna Checkout Asaas -->
+        <div class="lg:col-span-5 ic-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <i data-lucide="credit-card" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Dados de Cobrança</h3>
+              <p class="text-xs text-slate-500">Pagamento processado com segurança pelo Asaas</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="cpf_cnpj" class="ic-label">CNPJ da igreja ou CPF do responsável <span class="text-blue-600">*</span></label>
+            <input
+              id="cpf_cnpj"
+              name="cpf_cnpj"
+              required
+              value="<%= cpfCnpjInicial %>"
+              placeholder="00.000.000/0001-00 ou 000.000.000-00"
+              oninput="formatarCpfCnpj(this)"
+              maxlength="18"
+              class="ic-input"
+            />
+          </div>
+
+          <div>
+            <label class="ic-label">Forma de pagamento</label>
+            <div class="space-y-2">
+              <% billingTypes.forEach((bt, idx) => { %>
+                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-300 cursor-pointer transition">
+                  <input type="radio" name="billing_type" value="<%= bt.key %>" <%= idx === 0 ? 'checked' : '' %> class="mt-0.5 text-blue-600 focus:ring-blue-500" />
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-800"><%= bt.label %></p>
+                    <p class="text-[11px] text-slate-500"><%= bt.desc %></p>
+                  </div>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            <%= !asaasConfigurado ? 'disabled' : '' %>
+            class="w-full h-12 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 <%= asaasConfigurado ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20 cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed' %>"
+          >
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span><%= st.statusEfetivo === 'active' ? 'Atualizar / Trocar Ciclo' : 'Ativar Plano Completo' %></span>
+          </button>
+
+          <% if (!asaasConfigurado) { %>
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+              <p class="font-bold">Configuração da API Asaas pendente</p>
+              <p>Adicione as variáveis abaixo no arquivo <code class="px-1 py-0.5 rounded bg-amber-100">.env</code> e reinicie o servidor:</p>
+              <pre class="p-2 rounded-lg bg-white border border-amber-200/80 text-[11px] overflow-x-auto">ASAAS_ENV=sandbox
+ASAAS_API_KEY=$aact_sua_chave_aqui
+ASAAS_WEBHOOK_TOKEN=seu_token_secreto</pre>
+              <p class="text-[11px]">URL do Webhook no painel Asaas: <code class="px-1 py-0.5 rounded bg-amber-100"><%= webhookUrl %></code></p>
+            </div>
+          <% } %>
+
+          <% if (admin && admin.asaas_subscription_id && st.statusEfetivo !== 'canceled') { %>
+            <div class="pt-3 border-t border-slate-100 text-center">
+              <form action="/assinatura/cancelar" method="POST" onsubmit="return confirm('Deseja realmente cancelar a renovação automática da assinatura? Seus dados permanecerão salvos.');">
+                <button type="submit" class="text-xs font-medium text-rose-600 hover:underline cursor-pointer">
+                  Cancelar renovação automática
+                </button>
+              </form>
+            </div>
+          <% } %>
+        </div>
+      </form>
+
+      <!-- Histórico de Faturas -->
+      <section class="ic-card p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-base font-bold text-slate-900">Histórico de Faturas</h3>
+            <p class="text-xs text-slate-500">Todas as cobranças emitidas pelo Asaas para a sua igreja.</p>
+          </div>
+          <span class="text-xs text-slate-400"><%= listaFaturas.length %> registro(s)</span>
+        </div>
+
+        <% if (listaFaturas.length === 0) { %>
+          <p class="text-xs text-slate-500 py-6 text-center">Nenhuma fatura emitida até o momento.</p>
+        <% } else { %>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 pr-3">Vencimento</th>
+                  <th class="py-2.5 px-3">Ciclo</th>
+                  <th class="py-2.5 px-3">Forma</th>
+                  <th class="py-2.5 px-3">Valor</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 pl-3 text-right">Fatura</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                <% listaFaturas.forEach(f => {
+                  const fs = faturaStatusMap[String(f.status || '').toUpperCase()] || { label: f.status, cls: 'bg-slate-100 text-slate-600' };
+                %>
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="py-3 pr-3 font-medium text-slate-800"><%= fmtDataBR(f.vencimento) %></td>
+                    <td class="py-3 px-3 text-slate-600"><%= f.ciclo === 'YEARLY' ? 'Anual' : 'Mensal' %></td>
+                    <td class="py-3 px-3 text-slate-600"><%= f.billing_type === 'UNDEFINED' ? 'Livre (Asaas)' : f.billing_type %></td>
+                    <td class="py-3 px-3 font-semibold text-slate-900"><%= fmtMoeda(f.valor) %></td>
+                    <td class="py-3 px-3">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold <%= fs.cls %>"><%= fs.label %></span>
+                    </td>
+                    <td class="py-3 pl-3 text-right whitespace-nowrap">
+                      <% if (f.invoice_url) { %>
+                        <a href="<%= f.invoice_url %>" target="_blank" class="inline-flex items-center gap-1 text-blue-600 font-semibold hover:underline">
+                          <span>Abrir</span>
+                          <i data-lucide="external-link" class="w-3 h-3"></i>
+                        </a>
+                      <% } else { %>
+                        <span class="text-slate-400">—</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function formatarCpfCnpj(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 14);
+      if (v.length <= 11) {
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      } else {
+        v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+        v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+        v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+        v = v.replace(/(\d{4})(\d)/, '$1-$2');
+      }
+      input.value = v;
+    }
+
+    function copiarPix() {
+      const inp = document.getElementById('pixPayloadInput');
+      if (!inp || !inp.value) return;
+      navigator.clipboard.writeText(inp.value).then(() => {
+        alert('Código Pix Copia e Cola copiado!');
+      });
+    }
+  </script>
+
+<%- include('partials/footer_modern') %>

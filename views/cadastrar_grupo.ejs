@@ -1,0 +1,484 @@
+<%- include('partials/head_modern', { pageTitle: (typeof grupo !== 'undefined' && grupo) ? 'Editar Grupo Caseiro' : 'Novo Grupo Caseiro' }) %>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  .leaflet-container { font-family: 'Inter', sans-serif; z-index: 10; }
+</style>
+<%
+  const g = typeof grupo !== 'undefined' && grupo ? grupo : null;
+  const editando = Boolean(g);
+  const actionUrl = editando ? `/grupos/editar/${g.id}` : '/grupos/salvar';
+  const diasList = typeof DIAS_SEMANA !== 'undefined' ? DIAS_SEMANA : ['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'];
+  const perfisList = typeof PERFIS_GRUPO !== 'undefined' ? PERFIS_GRUPO : ['Geral / Famílias','Jovens','Casais','Mulheres','Homens'];
+  const ufsList = typeof UFS !== 'undefined' ? UFS : ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+  const membrosLista = typeof membrosBase !== 'undefined' && Array.isArray(membrosBase) ? membrosBase : [];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'grupos' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: editando ? 'Editar Grupo Caseiro' : 'Novo Grupo Caseiro' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-5xl w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">
+            <%= editando ? 'Editar Grupo Caseiro' : 'Cadastrar Grupo Caseiro' %>
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5">Informe anfitriões, endereço completo e marque o ponto exato no mapa.</p>
+        </div>
+        <a href="/grupos" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Voltar</span>
+        </a>
+      </div>
+
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <form action="<%= actionUrl %>" method="POST" class="space-y-6">
+        <!-- 1. Dados do Grupo -->
+        <section class="ic-card p-6 sm:p-8 space-y-5">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="home" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Informações do Grupo</h3>
+              <p class="text-xs text-slate-500">Identificação, perfil de participantes e horário dos encontros.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="nome" class="ic-label">Nome do grupo <span class="text-blue-600">*</span></label>
+              <input id="nome" name="nome" required value="<%= g ? (g.nome || '') : '' %>" placeholder="Ex.: Grupo Vida Nova - Zona Sul" class="ic-input" />
+            </div>
+
+            <div>
+              <label for="perfil_publico" class="ic-label">Perfil / Público</label>
+              <select id="perfil_publico" name="perfil_publico" class="ic-select">
+                <option value="">Selecione...</option>
+                <% perfisList.forEach(p => { %>
+                  <option value="<%= p %>" <%= g && g.perfil_publico === p ? 'selected' : '' %>><%= p %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div>
+              <label for="lideres" class="ic-label">Líderes do grupo (membros da igreja)</label>
+              <div class="space-y-2">
+                <div class="flex gap-2">
+                  <select id="pickerLiderMembro" class="ic-select py-2 text-xs flex-1">
+                    <option value="">Selecionar membro como líder...</option>
+                    <% membrosLista.forEach(m => { %>
+                      <option value="<%= m.nome %>"><%= m.nome %></option>
+                    <% }) %>
+                  </select>
+                  <button type="button" onclick="adicionarMembroCampo('pickerLiderMembro', 'lideres')" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition cursor-pointer shrink-0">
+                    Adicionar
+                  </button>
+                </div>
+                <input id="lideres" name="lideres" readonly value="<%= g ? (g.lideres || '') : '' %>" placeholder="Selecione 1 ou mais membros acima" class="ic-input bg-slate-50" />
+                <% if (g && g.lideres) { %>
+                  <button type="button" onclick="document.getElementById('lideres').value=''" class="text-[11px] text-rose-600 hover:underline cursor-pointer">Limpar líderes</button>
+                <% } else { %>
+                  <button type="button" id="btnLimparLideres" onclick="document.getElementById('lideres').value=''; this.classList.add('hidden')" class="hidden text-[11px] text-rose-600 hover:underline cursor-pointer">Limpar líderes</button>
+                <% } %>
+              </div>
+            </div>
+
+            <div>
+              <label for="dia_reuniao" class="ic-label">Dia da reunião <span class="text-blue-600">*</span></label>
+              <select id="dia_reuniao" name="dia_reuniao" required class="ic-select">
+                <option value="">Selecione o dia</option>
+                <% diasList.forEach(d => { %>
+                  <option value="<%= d %>" <%= g && g.dia_reuniao === d ? 'selected' : '' %>><%= d %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div>
+              <label for="horario" class="ic-label">Horário <span class="text-blue-600">*</span></label>
+              <input id="horario" name="horario" type="time" required value="<%= g ? (g.horario || '') : '20:00' %>" class="ic-input" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Anfitriões -->
+        <section class="ic-card p-6 sm:p-8 space-y-5">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="user-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Anfitriões do Local</h3>
+              <p class="text-xs text-slate-500">Quem recebe o grupo em casa e contatos para quem deseja participar.</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="pickerAnfitriaoMembro" class="text-xs font-semibold text-slate-700">
+                Puxar anfitrião da base de membros <span class="text-blue-600">*</span>
+              </label>
+              <a href="/cadastro_membros" class="text-[11px] font-semibold text-blue-600 hover:underline">
+                Não está na lista? Cadastrar membro
+              </a>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="pickerAnfitriaoMembro" class="ic-select py-2 text-xs flex-1 bg-white">
+                <option value="">Selecione um membro da igreja (adicione 2 para casal)...</option>
+                <% membrosLista.forEach(m => { %>
+                  <option value="<%= m.nome %>" data-telefone="<%= m.telefone || '' %>" data-email="<%= m.email || '' %>">
+                    <%= m.nome %><%= m.telefone ? ' — ' + m.telefone : '' %>
+                  </option>
+                <% }) %>
+              </select>
+              <button type="button" onclick="adicionarAnfitriaoMembro()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                <span>Adicionar anfitrião</span>
+              </button>
+              <button type="button" onclick="limparAnfitrioes()" class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-medium transition cursor-pointer shrink-0">
+                Limpar
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label for="anfitrioes" class="ic-label">Nome dos anfitriões <span class="text-blue-600">*</span></label>
+              <input id="anfitrioes" name="anfitrioes" required readonly value="<%= g ? (g.anfitrioes || '') : '' %>" placeholder="Selecione um membro acima" class="ic-input bg-slate-50" />
+            </div>
+
+            <div>
+              <label for="telefone" class="ic-label">Telefone / WhatsApp <span class="text-blue-600">*</span></label>
+              <input id="telefone" name="telefone" type="tel" required value="<%= g ? (g.telefone || '') : '' %>" placeholder="(51) 99999-9999" class="ic-input" />
+            </div>
+
+            <div>
+              <label for="email_anfitrioes" class="ic-label">E-mail dos anfitriões</label>
+              <input id="email_anfitrioes" name="email_anfitrioes" type="email" value="<%= g ? (g.email_anfitrioes || '') : '' %>" placeholder="anfitriao@email.com" class="ic-input" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Endereço & Ponto no Mapa -->
+        <section class="ic-card p-6 sm:p-8 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-slate-900">Endereço & Ponto no Mapa</h3>
+                <p class="text-xs text-slate-500">Preencha o endereço e posicione o marcador para exibir no mapa geral.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div class="sm:col-span-4">
+              <label for="cep" class="ic-label">CEP</label>
+              <div class="flex gap-2">
+                <input id="cep" name="cep" value="<%= g ? (g.cep || '') : '' %>" placeholder="00000-000" maxlength="9" oninput="formatarCEP(this)" class="ic-input flex-1" />
+                <button type="button" onclick="buscarCEP()" class="h-[46px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer shrink-0" title="Buscar CEP">
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="sm:col-span-6">
+              <label for="endereco" class="ic-label">Endereço (Rua / Avenida) <span class="text-blue-600">*</span></label>
+              <input id="endereco" name="endereco" required value="<%= g ? (g.endereco || '') : '' %>" placeholder="Rua das Flores" class="ic-input" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="numero" class="ic-label">Número</label>
+              <input id="numero" name="numero" value="<%= g ? (g.numero || '') : '' %>" placeholder="120" class="ic-input" />
+            </div>
+
+            <div class="sm:col-span-4">
+              <label for="complemento" class="ic-label">Complemento</label>
+              <input id="complemento" name="complemento" value="<%= g ? (g.complemento || '') : '' %>" placeholder="Apto, casa, fundos..." class="ic-input" />
+            </div>
+
+            <div class="sm:col-span-4">
+              <label for="bairro" class="ic-label">Bairro</label>
+              <input id="bairro" name="bairro" value="<%= g ? (g.bairro || '') : '' %>" placeholder="Centro" class="ic-input" />
+            </div>
+
+            <div class="sm:col-span-3">
+              <label for="cidade" class="ic-label">Cidade</label>
+              <input id="cidade" name="cidade" value="<%= g ? (g.cidade || '') : '' %>" placeholder="Cidade" class="ic-input" />
+            </div>
+
+            <div class="sm:col-span-1">
+              <label for="estado" class="ic-label">UF</label>
+              <select id="estado" name="estado" class="ic-select px-2">
+                <option value="">--</option>
+                <% ufsList.forEach(uf => { %>
+                  <option value="<%= uf %>" <%= g && g.estado === uf ? 'selected' : '' %>><%= uf %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+
+          <!-- Ações do Mapa -->
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="localizarPeloEndereco()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <span>Localizar no mapa pelo endereço</span>
+              </button>
+              <button type="button" onclick="usarMinhaLocalizacao()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+                <span>Usar minha localização</span>
+              </button>
+              <button type="button" onclick="limparMarcador()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-medium transition cursor-pointer">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                <span>Limpar ponto</span>
+              </button>
+            </div>
+            <span id="mapaStatus" class="text-xs text-slate-500">Clique no mapa ou arraste o marcador para ajustar o ponto exato.</span>
+          </div>
+
+          <div id="mapaSeletor" class="w-full h-[340px] rounded-xl border border-slate-200 overflow-hidden bg-slate-100"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="latitude" class="ic-label">Latitude</label>
+              <input id="latitude" name="latitude" type="text" value="<%= g && g.latitude != null ? g.latitude : '' %>" placeholder="Preenchido pelo mapa" class="ic-input font-mono text-xs bg-slate-50" />
+            </div>
+            <div>
+              <label for="longitude" class="ic-label">Longitude</label>
+              <input id="longitude" name="longitude" type="text" value="<%= g && g.longitude != null ? g.longitude : '' %>" placeholder="Preenchido pelo mapa" class="ic-input font-mono text-xs bg-slate-50" />
+            </div>
+          </div>
+
+          <div>
+            <label for="observacoes" class="ic-label">Observações / Ponto de referência</label>
+            <textarea id="observacoes" name="observacoes" rows="2" placeholder="Ex.: Próximo à praça central, interfone 204..." class="ic-textarea"><%= g ? (g.observacoes || '') : '' %></textarea>
+          </div>
+        </section>
+
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+          <a href="/grupos" class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition">
+            Cancelar
+          </a>
+          <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span><%= editando ? 'Salvar Alterações' : 'Cadastrar Grupo' %></span>
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    function adicionarMembroCampo(selectId, inputId) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      if (!sel || !inp || !sel.value) return;
+      const nome = sel.value.trim();
+      const atual = (inp.value || '').trim();
+      if (!atual) {
+        inp.value = nome;
+      } else if (!atual.toLowerCase().includes(nome.toLowerCase())) {
+        inp.value = `${atual} e ${nome}`;
+      }
+      sel.value = '';
+      const btnLimpar = document.getElementById('btnLimparLideres');
+      if (btnLimpar) btnLimpar.classList.remove('hidden');
+    }
+
+    function adicionarAnfitriaoMembro() {
+      const sel = document.getElementById('pickerAnfitriaoMembro');
+      if (!sel || !sel.value) return;
+      const opt = sel.options[sel.selectedIndex];
+      const nome = sel.value.trim();
+      const tel = opt.getAttribute('data-telefone') || '';
+      const email = opt.getAttribute('data-email') || '';
+
+      const inpNome = document.getElementById('anfitrioes');
+      const atual = (inpNome.value || '').trim();
+      if (!atual) {
+        inpNome.value = nome;
+      } else if (!atual.toLowerCase().includes(nome.toLowerCase())) {
+        inpNome.value = `${atual} e ${nome}`;
+      }
+
+      const inpTel = document.getElementById('telefone');
+      if (tel && !inpTel.value.trim()) inpTel.value = tel;
+
+      const inpEmail = document.getElementById('email_anfitrioes');
+      if (email && !inpEmail.value.trim()) inpEmail.value = email;
+
+      sel.value = '';
+    }
+
+    function limparAnfitrioes() {
+      document.getElementById('anfitrioes').value = '';
+      document.getElementById('telefone').value = '';
+      document.getElementById('email_anfitrioes').value = '';
+    }
+
+    let mapSeletor = null;
+    let markerAtual = null;
+
+    function iconePino() {
+      return L.divIcon({
+        className: 'custom-group-pin',
+        html: `<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 3px 5px rgba(15,23,42,0.35));">
+            <path d="M16 2C9.92 2 5 6.92 5 13C5 21.25 16 30 16 30C16 30 27 21.25 27 13C27 6.92 22.08 2 16 2Z" fill="#2563EB"/>
+            <circle cx="16" cy="13" r="4.5" fill="#FFFFFF"/>
+          </svg>
+        </div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 30]
+      });
+    }
+
+    function definirPonto(lat, lng, zoom) {
+      const latN = Number(lat);
+      const lngN = Number(lng);
+      if (!Number.isFinite(latN) || !Number.isFinite(lngN)) return;
+
+      document.getElementById('latitude').value = latN.toFixed(6);
+      document.getElementById('longitude').value = lngN.toFixed(6);
+
+      if (markerAtual) {
+        markerAtual.setLatLng([latN, lngN]);
+      } else {
+        markerAtual = L.marker([latN, lngN], { draggable: true, icon: iconePino() }).addTo(mapSeletor);
+        markerAtual.on('dragend', function (ev) {
+          const pos = ev.target.getLatLng();
+          document.getElementById('latitude').value = pos.lat.toFixed(6);
+          document.getElementById('longitude').value = pos.lng.toFixed(6);
+          document.getElementById('mapaStatus').textContent = 'Ponto ajustado manualmente no mapa.';
+        });
+      }
+
+      if (zoom) mapSeletor.setView([latN, lngN], zoom);
+    }
+
+    function limparMarcador() {
+      if (markerAtual && mapSeletor) {
+        mapSeletor.removeLayer(markerAtual);
+        markerAtual = null;
+      }
+      document.getElementById('latitude').value = '';
+      document.getElementById('longitude').value = '';
+      document.getElementById('mapaStatus').textContent = 'Ponto removido. Clique no mapa para marcar novamente.';
+    }
+
+    function formatarCEP(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 8);
+      if (v.length > 5) v = v.slice(0, 5) + '-' + v.slice(5);
+      input.value = v;
+      if (v.replace(/\D/g, '').length === 8) buscarCEP();
+    }
+
+    async function buscarCEP() {
+      const cep = (document.getElementById('cep').value || '').replace(/\D/g, '');
+      if (cep.length !== 8) return;
+      document.getElementById('mapaStatus').textContent = 'Consultando CEP...';
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const data = await res.json();
+        if (data.erro) {
+          document.getElementById('mapaStatus').textContent = 'CEP não encontrado.';
+          return;
+        }
+        if (data.logradouro) document.getElementById('endereco').value = data.logradouro;
+        if (data.bairro) document.getElementById('bairro').value = data.bairro;
+        if (data.localidade) document.getElementById('cidade').value = data.localidade;
+        if (data.uf) document.getElementById('estado').value = data.uf;
+        document.getElementById('mapaStatus').textContent = 'Endereço preenchido! Localizando no mapa...';
+        await localizarPeloEndereco();
+      } catch (e) {
+        document.getElementById('mapaStatus').textContent = 'Não foi possível consultar o CEP.';
+      }
+    }
+
+    async function localizarPeloEndereco() {
+      const partes = [
+        document.getElementById('endereco').value,
+        document.getElementById('numero').value,
+        document.getElementById('bairro').value,
+        document.getElementById('cidade').value,
+        document.getElementById('estado').value,
+        'Brasil'
+      ].map(s => (s || '').trim()).filter(Boolean);
+
+      if (partes.length < 2) {
+        document.getElementById('mapaStatus').textContent = 'Informe ao menos o endereço e a cidade para localizar.';
+        return;
+      }
+
+      document.getElementById('mapaStatus').textContent = 'Buscando coordenadas no mapa...';
+      try {
+        const q = encodeURIComponent(partes.join(', '));
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+        const results = await res.json();
+        if (Array.isArray(results) && results.length > 0) {
+          definirPonto(results[0].lat, results[0].lon, 16);
+          document.getElementById('mapaStatus').textContent = 'Local encontrado! Você pode arrastar o marcador para ajustar.';
+        } else {
+          document.getElementById('mapaStatus').textContent = 'Endereço não localizado automaticamente. Clique diretamente no mapa para marcar.';
+        }
+      } catch (e) {
+        document.getElementById('mapaStatus').textContent = 'Erro ao buscar coordenadas. Clique diretamente no mapa para marcar.';
+      }
+    }
+
+    function usarMinhaLocalizacao() {
+      if (!navigator.geolocation) {
+        document.getElementById('mapaStatus').textContent = 'Geolocalização não suportada neste navegador.';
+        return;
+      }
+      document.getElementById('mapaStatus').textContent = 'Obtendo localização do dispositivo...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          definirPonto(pos.coords.latitude, pos.coords.longitude, 16);
+          document.getElementById('mapaStatus').textContent = 'Localização atual marcada no mapa!';
+        },
+        () => {
+          document.getElementById('mapaStatus').textContent = 'Permissão de localização negada ou indisponível.';
+        }
+      );
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const latInit = document.getElementById('latitude').value;
+      const lngInit = document.getElementById('longitude').value;
+      const hasInit = latInit && lngInit && Number.isFinite(Number(latInit)) && Number.isFinite(Number(lngInit));
+
+      mapSeletor = L.map('mapaSeletor').setView(
+        hasInit ? [Number(latInit), Number(lngInit)] : [-23.5505, -46.6333],
+        hasInit ? 16 : 5
+      );
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(mapSeletor);
+
+      if (hasInit) {
+        definirPonto(Number(latInit), Number(lngInit), 16);
+      }
+
+      mapSeletor.on('click', function (e) {
+        definirPonto(e.latlng.lat, e.latlng.lng);
+        document.getElementById('mapaStatus').textContent = 'Ponto marcado! Arraste o marcador se quiser refinar.';
+      });
+    });
+  </script>
+
+<%- include('partials/footer_modern') %>

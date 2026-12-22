@@ -1,0 +1,28 @@
+<%- include('partials/head_modern', { pageTitle: 'Acesso Restrito' }) %>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: '' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Acesso Restrito' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-12 flex items-center justify-center">
+      <div class="ic-card p-8 sm:p-10 max-w-md w-full text-center space-y-4 animate-fade-up">
+        <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+          <i data-lucide="shield-alert" class="w-7 h-7"></i>
+        </div>
+        <h2 class="font-display text-xl font-bold text-slate-900">Acesso Restrito</h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          <%= typeof mensagem !== 'undefined' && mensagem ? mensagem : 'Você não tem permissão para acessar esta área.' %>
+        </p>
+        <div class="pt-2">
+          <a href="/dashboard" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Voltar ao Dashboard</span>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<%- include('partials/footer_modern') %>

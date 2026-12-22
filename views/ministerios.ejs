@@ -1,0 +1,338 @@
+<%- include('partials/head_modern', { pageTitle: 'Ministérios' }) %>
+<%
+  const lista = Array.isArray(ministerios) ? ministerios : [];
+  const baseMembros = Array.isArray(todosMembros) ? todosMembros : [];
+  const podeGerir = typeof podeGerenciarMinisterios !== 'undefined' ? podeGerenciarMinisterios : false;
+  const st = typeof stats !== 'undefined' && stats ? stats : {
+    totalMinisterios: lista.length,
+    totalVinculos: 0,
+    membrosServindo: 0,
+    totalMembros: baseMembros.length
+  };
+  const sugestoes = ['Secretaria', 'Diaconato', 'Tesouraria', 'Louvor', 'Infantil', 'Intercessão', 'Mídia', 'Acolhimento', 'Evangelismo', 'Jovens'];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'ministerios' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Ministérios' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-7xl w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Ministérios da Igreja</h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            Inscreva membros cadastrados em um ou mais ministérios. O acesso aos módulos é acumulado automaticamente.
+          </p>
+        </div>
+        <% if (podeGerir) { %>
+          <div class="flex items-center gap-2.5">
+            <a href="/cadastro_membros" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium border border-slate-200 transition">
+              <i data-lucide="user-plus" class="w-4 h-4 text-blue-600"></i>
+              <span>Novo Membro</span>
+            </a>
+            <button type="button" onclick="abrirModalNovoMinisterio()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Novo Ministério</span>
+            </button>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Feedback -->
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <!-- Regra de membresia -->
+      <div class="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-blue-900 text-xs sm:text-sm">
+        <i data-lucide="shield-check" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+        <p>
+          <strong>Vínculo exclusivo pela base de membros:</strong> somente pessoas cadastradas em
+          <a href="/lista_membros" class="underline font-semibold hover:text-blue-700">Membros</a> podem ser inscritas nos ministérios.
+          Um mesmo membro pode servir em vários ministérios simultaneamente (ex.: Diaconato + Secretaria + Louvor).
+        </p>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="ic-card p-4 sm:p-5 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Ministérios</p>
+            <p class="font-display text-xl font-bold text-slate-900"><%= st.totalMinisterios %></p>
+          </div>
+        </div>
+        <div class="ic-card p-4 sm:p-5 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Membros Servindo</p>
+            <p class="font-display text-xl font-bold text-slate-900"><%= st.membrosServindo %></p>
+          </div>
+        </div>
+        <div class="ic-card p-4 sm:p-5 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="git-branch" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Participações</p>
+            <p class="font-display text-xl font-bold text-slate-900"><%= st.totalVinculos %></p>
+          </div>
+        </div>
+        <div class="ic-card p-4 sm:p-5 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Base de Membros</p>
+            <p class="font-display text-xl font-bold text-slate-900"><%= st.totalMembros %></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de busca -->
+      <div class="ic-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            type="text"
+            id="buscaMinisterios"
+            oninput="filtrarMinisterios()"
+            placeholder="Buscar ministério ou nome de membro..."
+            class="ic-input pl-10 py-2.5 text-sm"
+          />
+        </div>
+        <span id="contadorFiltro" class="text-xs font-medium text-slate-500">
+          Exibindo <%= lista.length %> ministério(s)
+        </span>
+      </div>
+
+      <!-- Grid de Ministérios -->
+      <% if (lista.length === 0) { %>
+        <div class="ic-card p-12 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="layers" class="w-7 h-7"></i>
+          </div>
+          <h3 class="font-display text-lg font-bold text-slate-900">Nenhum ministério cadastrado</h3>
+          <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+            Crie os ministérios da sua igreja (como Louvor, Diaconato, Secretaria, Tesouraria, Infantil) para inscrever os membros.
+          </p>
+          <% if (podeGerir) { %>
+            <button type="button" onclick="abrirModalNovoMinisterio()" class="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Criar primeiro ministério</span>
+            </button>
+          <% } %>
+        </div>
+      <% } else { %>
+        <div id="gridMinisterios" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <% lista.forEach(min => {
+            const disponiveis = baseMembros.filter(m => !min.membroIds.includes(Number(m.id)));
+            const searchKey = (min.nome + ' ' + (min.descricao || '') + ' ' + min.membros.map(m => m.nome).join(' ')).toLowerCase();
+          %>
+            <article class="ic-card p-5 sm:p-6 flex flex-col justify-between gap-4 ministerio-card" data-search="<%= searchKey %>">
+              <div class="space-y-4">
+                <!-- Topo do card -->
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="font-display text-lg font-bold text-slate-900 truncate"><%= min.nome %></h3>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+                        <%= min.membros.length %> <%= min.membros.length === 1 ? 'membro' : 'membros' %>
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1"><%= min.descricao || 'Sem descrição cadastrada.' %></p>
+                    <% if (min.moduloDesbloqueado) { %>
+                      <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-semibold">
+                        <i data-lucide="key-round" class="w-3 h-3"></i>
+                        <span>Libera acesso: <%= min.moduloDesbloqueado %></span>
+                      </div>
+                    <% } %>
+                  </div>
+
+                  <% if (podeGerir) { %>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onclick="abrirModalEditarMinisterio('<%= min.id %>', `<%= (min.nome || '').replace(/`/g, '') %>`, `<%= (min.descricao || '').replace(/`/g, '') %>`)"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                        title="Editar ministério"
+                      >
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                      </button>
+                      <form action="/ministerios/<%= min.id %>/excluir" method="POST" onsubmit="return confirm('Excluir o ministério <%= min.nome %>? Os membros permanecerão cadastrados na igreja.');">
+                        <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir ministério">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                      </form>
+                    </div>
+                  <% } %>
+                </div>
+
+                <!-- Lista de membros inscritos -->
+                <div class="border-t border-slate-100 pt-3.5">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Membros participantes</p>
+                  <% if (min.membros.length === 0) { %>
+                    <p class="text-xs text-slate-400 italic py-2">Nenhum membro inscrito ainda neste ministério.</p>
+                  <% } else { %>
+                    <div class="flex flex-wrap gap-2">
+                      <% min.membros.forEach(m => { %>
+                        <div class="inline-flex items-center gap-2 pl-2 pr-2 py-1 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700">
+                          <span class="w-6 h-6 rounded-lg bg-blue-600/10 text-blue-700 font-bold text-[10px] flex items-center justify-center shrink-0">
+                            <%= (m.nome || 'M').trim().slice(0, 2).toUpperCase() %>
+                          </span>
+                          <span class="font-medium text-slate-800"><%= m.nome %></span>
+                          <% if (podeGerir) { %>
+                            <form action="/ministerios/<%= min.id %>/membros/<%= m.id %>/remover" method="POST" class="inline" onsubmit="return confirm('Remover <%= m.nome %> do ministério <%= min.nome %>?');">
+                              <button type="submit" class="p-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Remover do ministério">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                              </button>
+                            </form>
+                          <% } %>
+                        </div>
+                      <% }) %>
+                    </div>
+                  <% } %>
+                </div>
+              </div>
+
+              <!-- Formulário para inscrever membro da igreja -->
+              <% if (podeGerir) { %>
+                <div class="border-t border-slate-100 pt-3.5">
+                  <% if (disponiveis.length === 0) { %>
+                    <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
+                      <span>Todos os membros cadastrados já participam deste ministério.</span>
+                      <a href="/cadastro_membros" class="text-blue-600 font-semibold hover:underline shrink-0">+ Cadastrar membro</a>
+                    </div>
+                  <% } else { %>
+                    <form action="/ministerios/<%= min.id %>/membros" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                      <select name="membro_id" required class="ic-select py-2 text-xs flex-1">
+                        <option value="">Selecionar membro da igreja para inscrever...</option>
+                        <% disponiveis.forEach(m => { %>
+                          <option value="<%= m.id %>"><%= m.nome %><%= m.telefone ? ' — ' + m.telefone : '' %></option>
+                        <% }) %>
+                      </select>
+                      <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                        <span>Inscrever</span>
+                      </button>
+                    </form>
+                  <% } %>
+                </div>
+              <% } %>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </main>
+  </div>
+
+  <% if (podeGerir) { %>
+    <!-- Modal Novo / Editar Ministério -->
+    <div id="modalMinisterio" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 id="modalMinisterioTitulo" class="font-display text-lg font-bold text-slate-900">Novo Ministério</h3>
+          <button type="button" onclick="fecharModalMinisterio()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="formMinisterio" action="/ministerios" method="POST" class="p-6 space-y-4">
+          <div>
+            <label for="minNome" class="ic-label">Nome do ministério <span class="text-blue-600">*</span></label>
+            <input id="minNome" name="nome" required placeholder="Ex.: Diaconato, Secretaria, Louvor, Infantil..." class="ic-input" />
+            <div id="sugestoesChips" class="flex flex-wrap gap-1.5 mt-2">
+              <% sugestoes.forEach(s => { %>
+                <button type="button" onclick="document.getElementById('minNome').value='<%= s %>'" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] font-medium text-slate-600 transition cursor-pointer">
+                  <%= s %>
+                </button>
+              <% }) %>
+            </div>
+          </div>
+
+          <div>
+            <label for="minDescricao" class="ic-label">Descrição / Atribuições</label>
+            <textarea id="minDescricao" name="descricao" rows="3" placeholder="Descreva brevemente o propósito ou rotina deste ministério..." class="ic-textarea"></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-2">
+            <button type="button" onclick="fecharModalMinisterio()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span id="modalMinisterioBtn">Criar Ministério</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <script>
+    function filtrarMinisterios() {
+      const q = (document.getElementById('buscaMinisterios').value || '').toLowerCase().trim();
+      const cards = document.querySelectorAll('.ministerio-card');
+      let visiveis = 0;
+      cards.forEach(card => {
+        const txt = card.getAttribute('data-search') || '';
+        const show = !q || txt.includes(q);
+        card.style.display = show ? '' : 'none';
+        if (show) visiveis++;
+      });
+      const el = document.getElementById('contadorFiltro');
+      if (el) el.textContent = `Exibindo ${visiveis} ministério(s)`;
+    }
+
+    function abrirModalNovoMinisterio() {
+      const modal = document.getElementById('modalMinisterio');
+      if (!modal) return;
+      document.getElementById('modalMinisterioTitulo').textContent = 'Novo Ministério';
+      document.getElementById('modalMinisterioBtn').textContent = 'Criar Ministério';
+      document.getElementById('formMinisterio').action = '/ministerios';
+      document.getElementById('minNome').value = '';
+      document.getElementById('minDescricao').value = '';
+      document.getElementById('sugestoesChips').style.display = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('minNome').focus(), 50);
+    }
+
+    function abrirModalEditarMinisterio(id, nome, descricao) {
+      const modal = document.getElementById('modalMinisterio');
+      if (!modal) return;
+      document.getElementById('modalMinisterioTitulo').textContent = 'Editar Ministério';
+      document.getElementById('modalMinisterioBtn').textContent = 'Salvar Alterações';
+      document.getElementById('formMinisterio').action = `/ministerios/${id}/editar`;
+      document.getElementById('minNome').value = nome || '';
+      document.getElementById('minDescricao').value = descricao || '';
+      document.getElementById('sugestoesChips').style.display = 'none';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function fecharModalMinisterio() {
+      const modal = document.getElementById('modalMinisterio');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+
+<%- include('partials/footer_modern') %>

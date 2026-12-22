@@ -1,0 +1,327 @@
+<%- include('../partials/head_modern', { pageTitle: 'Repertório & Cifras' }) %>
+<%
+  const lista = Array.isArray(musicas) ? musicas : [];
+  const tonsPresentes = [...new Set(lista.map(m => m.tom).filter(Boolean))].sort();
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'louvor', nomeIgreja }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Repertório & Cifras' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <%- include('_subnav', { activeTab: 'musicas' }) %>
+
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <!-- Header & Search -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Repertório de Canções</h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            <span id="contadorMusicas" class="font-semibold text-slate-700"><%= lista.length %></span> música(s) disponíveis com tom, BPM, vídeo e download de cifra.
+          </p>
+        </div>
+
+        <% if (isLiderLouvor) { %>
+          <button type="button" onclick="abrirModalNovaMusica()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer self-start md:self-auto">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Adicionar Música</span>
+          </button>
+        <% } %>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="ic-card p-4 flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="buscaMusica" type="text" placeholder="Buscar por título ou artista..." oninput="filtrarMusicas()" class="ic-input pl-10" />
+        </div>
+        <select id="filtroTom" onchange="filtrarMusicas()" class="ic-select sm:w-44">
+          <option value="">Todos os tons</option>
+          <% tonsPresentes.forEach(t => { %>
+            <option value="<%= t.toLowerCase() %>">Tom <%= t %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <!-- Tabela do Repertório -->
+      <div class="ic-card overflow-hidden">
+        <% if (lista.length === 0) { %>
+          <div class="p-12 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="list-music" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-display text-base font-bold text-slate-900">Repertório vazio</h3>
+            <p class="text-sm text-slate-500 mt-1">Cadastre as músicas da igreja com cifra, tom, BPM e referência de vídeo.</p>
+            <% if (isLiderLouvor) { %>
+              <button type="button" onclick="abrirModalNovaMusica()" class="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Cadastrar primeira música</span>
+              </button>
+            <% } %>
+          </div>
+        <% } else { %>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <tr>
+                  <th class="px-5 py-3">Canção</th>
+                  <th class="px-4 py-3">Tom</th>
+                  <th class="px-4 py-3">BPM</th>
+                  <th class="px-4 py-3">Recursos</th>
+                  <th class="px-5 py-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100" id="tabelaMusicas">
+                <% lista.forEach(m => {
+                  const temCifra = Boolean(m.arquivo_cifra || (m.cifra_texto && m.cifra_texto.trim()));
+                %>
+                  <tr
+                    class="musica-row hover:bg-slate-50/70 transition"
+                    data-busca="<%= ((m.titulo || '') + ' ' + (m.artista || '')).toLowerCase() %>"
+                    data-tom="<%= (m.tom || '').toLowerCase() %>"
+                  >
+                    <td class="px-5 py-3.5">
+                      <a href="/louvor/musicas/<%= m.id %>" class="font-semibold text-slate-900 hover:text-blue-600 transition block">
+                        <%= m.titulo %>
+                      </a>
+                      <p class="text-xs text-slate-500"><%= m.artista || 'Artista não informado' %></p>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <% if (m.tom) { %>
+                        <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700"><%= m.tom %></span>
+                      <% } else { %><span class="text-slate-400">—</span><% } %>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap text-slate-600">
+                      <%= m.bpm ? m.bpm + ' BPM' : '—' %>
+                    </td>
+                    <td class="px-4 py-3.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <a href="/louvor/musicas/<%= m.id %>" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+                          <i data-lucide="file-music" class="w-3.5 h-3.5"></i>
+                          <span>Ver Cifra</span>
+                        </a>
+                        <% if (temCifra) { %>
+                          <a href="/louvor/musicas/<%= m.id %>/baixar" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition" title="Baixar cifra para ensaio">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Baixar Cifra</span>
+                          </a>
+                        <% } %>
+                        <% if (m.link_video) { %>
+                          <a href="<%= m.link_video %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">
+                            <i data-lucide="play-circle" class="w-3.5 h-3.5 text-rose-500"></i>
+                            <span>Vídeo</span>
+                          </a>
+                        <% } %>
+                        <% if (m.link_cifra) { %>
+                          <a href="<%= m.link_cifra %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5 text-blue-600"></i>
+                            <span>Link</span>
+                          </a>
+                        <% } %>
+                      </div>
+                    </td>
+                    <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                      <% if (isLiderLouvor) { %>
+                        <div class="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onclick='abrirModalEditarMusica(<%- JSON.stringify(m) %>)'
+                            class="p-2 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                            title="Editar música"
+                          >
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                          </button>
+                          <form action="/louvor/musicas/<%= m.id %>/excluir" method="POST" onsubmit="return confirm('Remover esta música do repertório?');" class="inline">
+                            <button type="submit" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir música">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                          </form>
+                        </div>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+
+  <% if (isLiderLouvor) { %>
+  <!-- Modal Criar / Editar Música -->
+  <div id="modalMusica" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) fecharModalMusica()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 id="modalMusicaTitulo" class="font-display text-base font-bold text-slate-900">Adicionar Música ao Repertório</h3>
+        <button type="button" onclick="fecharModalMusica()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="formMusica" action="/louvor/musicas" method="POST" enctype="multipart/form-data" class="p-6 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="ic-label">Título da canção <span class="text-blue-600">*</span></label>
+            <input type="text" name="titulo" id="m_titulo" required placeholder="Ex.: Bondade de Deus" class="ic-input" />
+          </div>
+
+          <div>
+            <label class="ic-label">Artista / Ministério</label>
+            <input type="text" name="artista" id="m_artista" placeholder="Ex.: Isaías Saad / Bethel" class="ic-input" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="ic-label">Tom</label>
+              <select name="tom" id="m_tom" class="ic-select">
+                <option value="">—</option>
+                <% TONS.forEach(t => { %>
+                  <option value="<%= t %>"><%= t %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div>
+              <label class="ic-label">BPM</label>
+              <input type="number" name="bpm" id="m_bpm" min="30" max="240" placeholder="72" class="ic-input" />
+            </div>
+            <div>
+              <label class="ic-label">Comp.</label>
+              <input type="text" name="compasso" id="m_compasso" value="4/4" placeholder="4/4" class="ic-input" />
+            </div>
+          </div>
+
+          <div>
+            <label class="ic-label">Link de Vídeo (YouTube / Referência)</label>
+            <input type="url" name="link_video" id="m_link_video" placeholder="https://youtube.com/..." class="ic-input" />
+          </div>
+
+          <div>
+            <label class="ic-label">Link Externo da Cifra (opcional)</label>
+            <input type="url" name="link_cifra" id="m_link_cifra" placeholder="https://cifraclub.com.br/..." class="ic-input" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 space-y-3">
+          <div>
+            <label class="ic-label">Anexar arquivo de cifra (PDF, TXT, DOC ou imagem)</label>
+            <input type="file" name="arquivo_cifra" accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg" class="block w-full text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+            <div id="arquivoAtualWrap" class="hidden mt-2 flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+              <span class="text-slate-600 truncate">Arquivo atual: <strong id="arquivoAtualNome"></strong></span>
+              <label class="inline-flex items-center gap-1.5 text-rose-600 font-medium cursor-pointer shrink-0 ml-2">
+                <input type="checkbox" name="remover_arquivo" value="1" class="accent-rose-600" />
+                <span>Remover</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="ic-label">Cifra / Letra em texto (permite transposição automática de tom + download em PDF)</label>
+            <textarea name="cifra_texto" id="m_cifra_texto" rows="7" placeholder="Cole a cifra aqui, ex.:
+[Intro] G  D/F#  Em  C
+
+G               D/F#
+Te amo, Deus, Tua graça nunca falha..." class="ic-textarea font-mono text-xs leading-relaxed"></textarea>
+          </div>
+
+          <div>
+            <label class="ic-label">Observações de arranjo / dinâmica</label>
+            <textarea name="observacoes" id="m_observacoes" rows="2" placeholder="Ex.: Intro só no piano, repetir ponte 2x crescendo..." class="ic-textarea"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
+          <button type="button" onclick="fecharModalMusica()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+            Salvar Música
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <% } %>
+
+  <script>
+    function filtrarMusicas() {
+      const q = (document.getElementById('buscaMusica')?.value || '').trim().toLowerCase();
+      const tom = (document.getElementById('filtroTom')?.value || '').toLowerCase();
+      const rows = document.querySelectorAll('.musica-row');
+      let vis = 0;
+      rows.forEach(r => {
+        const okQ = !q || r.dataset.busca.includes(q);
+        const okT = !tom || r.dataset.tom === tom;
+        r.classList.toggle('hidden', !(okQ && okT));
+        if (okQ && okT) vis++;
+      });
+      const cnt = document.getElementById('contadorMusicas');
+      if (cnt) cnt.textContent = vis;
+    }
+
+    function abrirModalNovaMusica() {
+      const modal = document.getElementById('modalMusica');
+      const form = document.getElementById('formMusica');
+      if (!modal || !form) return;
+      form.reset();
+      form.action = '/louvor/musicas';
+      document.getElementById('modalMusicaTitulo').textContent = 'Adicionar Música ao Repertório';
+      document.getElementById('m_compasso').value = '4/4';
+      document.getElementById('arquivoAtualWrap').classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function abrirModalEditarMusica(m) {
+      const modal = document.getElementById('modalMusica');
+      const form = document.getElementById('formMusica');
+      if (!modal || !form) return;
+      form.reset();
+      form.action = '/louvor/musicas/' + m.id + '/editar';
+      document.getElementById('modalMusicaTitulo').textContent = 'Editar Música';
+      document.getElementById('m_titulo').value = m.titulo || '';
+      document.getElementById('m_artista').value = m.artista || '';
+      document.getElementById('m_tom').value = m.tom || '';
+      document.getElementById('m_bpm').value = m.bpm || '';
+      document.getElementById('m_compasso').value = m.compasso || '4/4';
+      document.getElementById('m_link_video').value = m.link_video || '';
+      document.getElementById('m_link_cifra').value = m.link_cifra || '';
+      document.getElementById('m_cifra_texto').value = m.cifra_texto || '';
+      document.getElementById('m_observacoes').value = m.observacoes || '';
+
+      const arqWrap = document.getElementById('arquivoAtualWrap');
+      if (m.arquivo_cifra) {
+        arqWrap.classList.remove('hidden');
+        document.getElementById('arquivoAtualNome').textContent = m.arquivo_cifra_nome || 'Cifra anexada';
+      } else {
+        arqWrap.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function fecharModalMusica() {
+      const modal = document.getElementById('modalMusica');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+
+<%- include('../partials/footer_modern') %>

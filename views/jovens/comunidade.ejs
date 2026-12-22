@@ -1,0 +1,318 @@
+<%- include('../partials/head_modern', { pageTitle: 'Devocional e Mural de Oração — Jovens' }) %>
+<%
+  const listaDev = Array.isArray(devocionais) ? devocionais : [];
+  const listaOracoes = Array.isArray(oracoes) ? oracoes : [];
+  const podeLiderar = typeof isLiderJovens !== 'undefined' && isLiderJovens;
+
+  function fmtDataHora(dt) {
+    if (!dt) return '';
+    const d = new Date(dt);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('pt-BR');
+  }
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'jovens' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Devocional & Oração' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <%- include('_subnav', { activeTab: 'comunidade' }) %>
+
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Coluna 1: Devocionais & Desafios da Semana -->
+        <section class="lg:col-span-7 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-lg font-bold text-slate-900">Devocionais & Desafios da Semana</h3>
+              <p class="text-xs text-slate-500">Palavra direcionada para a juventude com desafios práticos para viver no dia a dia.</p>
+            </div>
+          </div>
+
+          <% if (listaDev.length === 0) { %>
+            <div class="ic-card p-10 text-center space-y-2">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                <i data-lucide="book-open" class="w-6 h-6"></i>
+              </div>
+              <h4 class="font-display text-base font-bold text-slate-900">Nenhum devocional publicado</h4>
+              <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                Publique o tema do mês, um estudo rápido ou um desafio semanal para engajar os jovens da igreja.
+              </p>
+              <% if (podeLiderar) { %>
+                <button type="button" onclick="abrirModalDevocional()" class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Publicar primeiro devocional</span>
+                </button>
+              <% } %>
+            </div>
+          <% } else { %>
+            <div class="space-y-4">
+              <% listaDev.forEach(dev => { %>
+                <article class="ic-card p-5 sm:p-6 space-y-3.5 <%= dev.fixado ? 'ring-2 ring-blue-500/30 border-blue-300' : '' %>">
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <% if (dev.fixado) { %>
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold uppercase tracking-wide">
+                            <i data-lucide="pin" class="w-3 h-3"></i>
+                            <span>Em destaque</span>
+                          </span>
+                        <% } %>
+                        <span class="text-[11px] text-slate-400">
+                          Por <%= dev.autor || 'Liderança' %> • <%= fmtDataHora(dev.criado_em) %>
+                        </span>
+                      </div>
+                      <h4 class="font-display text-lg font-bold text-slate-900"><%= dev.titulo %></h4>
+                    </div>
+
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" onclick="compartilharDevocionalWhatsApp(<%= dev.id %>)" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition cursor-pointer" title="Enviar no WhatsApp">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                      </button>
+                      <% if (podeLiderar) { %>
+                        <form action="/jovens/devocionais/<%= dev.id %>/fixar" method="POST">
+                          <button type="submit" class="p-1.5 rounded-lg <%= dev.fixado ? 'text-blue-600 bg-blue-50' : 'text-slate-400 hover:text-blue-600 hover:bg-blue-50' %> transition cursor-pointer" title="Fixar como destaque">
+                            <i data-lucide="pin" class="w-4 h-4"></i>
+                          </button>
+                        </form>
+                        <form action="/jovens/devocionais/<%= dev.id %>/excluir" method="POST" onsubmit="return confirm('Excluir este devocional?');">
+                          <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
+                        </form>
+                      <% } %>
+                    </div>
+                  </div>
+
+                  <% if (dev.versiculo_ref || dev.versiculo_texto) { %>
+                    <blockquote class="p-3.5 rounded-xl bg-blue-50/70 border-l-4 border-blue-500 text-xs sm:text-sm text-slate-700 space-y-1">
+                      <% if (dev.versiculo_ref) { %><p class="font-bold text-blue-700"><%= dev.versiculo_ref %></p><% } %>
+                      <% if (dev.versiculo_texto) { %><p class="italic">"<%= dev.versiculo_texto %>"</p><% } %>
+                    </blockquote>
+                  <% } %>
+
+                  <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed"><%= dev.reflexao %></p>
+
+                  <% if (dev.desafio_semana) { %>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs sm:text-sm text-amber-950">
+                      <div class="flex items-center gap-1.5 font-bold text-amber-800 text-[11px] uppercase tracking-wider mb-1">
+                        <i data-lucide="target" class="w-3.5 h-3.5"></i>
+                        <span>Desafio Prático da Semana</span>
+                      </div>
+                      <p><%= dev.desafio_semana %></p>
+                    </div>
+                  <% } %>
+                </article>
+              <% }) %>
+            </div>
+          <% } %>
+        </section>
+
+        <!-- Coluna 2: Mural de Oração da Juventude -->
+        <section class="lg:col-span-5 space-y-4">
+          <div>
+            <h3 class="font-display text-lg font-bold text-slate-900">Mural de Oração</h3>
+            <p class="text-xs text-slate-500">Compartilhe motivos de oração e interceda pelos amigos da juventude.</p>
+          </div>
+
+          <!-- Formulário Novo Pedido -->
+          <div class="ic-card p-5">
+            <form action="/jovens/oracoes" method="POST" class="space-y-3">
+              <div>
+                <label for="pedidoOracao" class="ic-label">Novo pedido de oração</label>
+                <textarea id="pedidoOracao" name="pedido" required rows="3" placeholder="Como a juventude pode orar por você esta semana?" class="ic-textarea text-sm"></textarea>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                  <input type="checkbox" name="anonimo" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                  <span>Publicar como anônimo</span>
+                </label>
+                <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>Enviar Pedido</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Lista de Pedidos -->
+          <% if (listaOracoes.length === 0) { %>
+            <div class="ic-card p-8 text-center">
+              <p class="text-xs text-slate-500">Nenhum pedido no mural ainda. Seja o primeiro a compartilhar um motivo de oração!</p>
+            </div>
+          <% } else { %>
+            <div class="space-y-3">
+              <% listaOracoes.forEach(o => { %>
+                <article class="ic-card p-4 space-y-3 <%= o.respondido ? 'bg-emerald-50/40 border-emerald-200' : '' %>">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-7 h-7 rounded-lg <%= o.anonimo ? 'bg-slate-200 text-slate-600' : 'bg-blue-100 text-blue-700' %> font-bold text-[10px] flex items-center justify-center shrink-0">
+                        <%= o.anonimo ? '?' : (o.autor_nome || 'M').trim().slice(0, 2).toUpperCase() %>
+                      </span>
+                      <div>
+                        <p class="text-xs font-semibold text-slate-900"><%= o.anonimo ? 'Pedido Anônimo' : o.autor_nome %></p>
+                        <p class="text-[10px] text-slate-400"><%= fmtDataHora(o.criado_em) %></p>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                      <% if (o.respondido) { %>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Respondido</span>
+                      <% } %>
+                      <% if (podeLiderar) { %>
+                        <form action="/jovens/oracoes/<%= o.id %>/respondido" method="POST">
+                          <button type="submit" class="p-1 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition cursor-pointer" title="Marcar como oração respondida">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </form>
+                        <form action="/jovens/oracoes/<%= o.id %>/excluir" method="POST" onsubmit="return confirm('Remover pedido do mural?');">
+                          <button type="submit" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </form>
+                      <% } %>
+                    </div>
+                  </div>
+
+                  <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed"><%= o.pedido %></p>
+
+                  <div class="flex items-center justify-between pt-1">
+                    <button
+                      type="button"
+                      onclick="registrarOracao(<%= o.id %>, this)"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer"
+                    >
+                      <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                      <span>Estou orando</span>
+                      <span class="oracao-count ml-0.5 px-1.5 py-0.2 rounded bg-white text-indigo-800 text-[11px] font-bold"><%= o.orando_count || 0 %></span>
+                    </button>
+                  </div>
+                </article>
+              <% }) %>
+            </div>
+          <% } %>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <% if (podeLiderar) { %>
+    <!-- Modal Novo Devocional -->
+    <div id="modalDevocional" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 overflow-y-auto">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl overflow-hidden my-auto">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-display text-lg font-bold text-slate-900">Publicar Devocional & Desafio</h3>
+          <button type="button" onclick="fecharModalDevocional()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form action="/jovens/devocionais" method="POST" class="p-6 space-y-4">
+          <div>
+            <label for="devTitulo" class="ic-label">Título / Tema <span class="text-blue-600">*</span></label>
+            <input id="devTitulo" name="titulo" required placeholder="Ex.: Firmes na Fé em Tempos de Pressão" class="ic-input" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="devRef" class="ic-label">Referência bíblica</label>
+              <input id="devRef" name="versiculo_ref" placeholder="Ex.: 1 Timóteo 4:12" class="ic-input" />
+            </div>
+            <div class="flex items-end pb-2">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input type="checkbox" name="fixado" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                <span>Fixar como tema em destaque no painel</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label for="devTexto" class="ic-label">Texto do versículo (opcional)</label>
+            <input id="devTexto" name="versiculo_texto" placeholder="Ninguém despreze a tua mocidade..." class="ic-input" />
+          </div>
+
+          <div>
+            <label for="devReflexao" class="ic-label">Reflexão / Palavra <span class="text-blue-600">*</span></label>
+            <textarea id="devReflexao" name="reflexao" required rows="4" placeholder="Escreva a mensagem ou resumo do estudo para a juventude..." class="ic-textarea"></textarea>
+          </div>
+
+          <div>
+            <label for="devDesafio" class="ic-label">Desafio prático da semana (opcional)</label>
+            <input id="devDesafio" name="desafio_semana" placeholder="Ex.: Enviar uma mensagem de encorajamento para 2 amigos esta semana" class="ic-input" />
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+            <button type="button" onclick="fecharModalDevocional()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-sm font-medium cursor-pointer">Cancelar</button>
+            <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Publicar</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <script>
+    const DEVOCIONAIS_DATA = <%- JSON.stringify(listaDev) %>;
+    const NOME_IGREJA_DEV = <%- JSON.stringify(nomeIgreja || 'Nossa Igreja') %>;
+
+    function abrirModalDevocional() {
+      const m = document.getElementById('modalDevocional');
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function fecharModalDevocional() {
+      const m = document.getElementById('modalDevocional');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function registrarOracao(id, btn) {
+      try {
+        const res = await fetch(`/jovens/oracoes/${id}/orar`, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          const span = btn.querySelector('.oracao-count');
+          if (span) span.textContent = data.count;
+          btn.classList.remove('bg-indigo-50', 'text-indigo-700');
+          btn.classList.add('bg-indigo-600', 'text-white');
+        }
+      } catch (e) {
+        window.location.reload();
+      }
+    }
+
+    function compartilharDevocionalWhatsApp(id) {
+      const d = DEVOCIONAIS_DATA.find(x => Number(x.id) === Number(id));
+      if (!d) return;
+      const linhas = [`*DEVOCIONAL JOVENS — ${NOME_IGREJA_DEV}*`, '', `*${d.titulo}*`];
+      if (d.versiculo_ref) linhas.push(`_${d.versiculo_ref}_${d.versiculo_texto ? ': "' + d.versiculo_texto + '"' : ''}`);
+      linhas.push('', d.reflexao);
+      if (d.desafio_semana) linhas.push('', `*Desafio da Semana:* ${d.desafio_semana}`);
+      window.open('https://wa.me/?text=' + encodeURIComponent(linhas.join('\n')), '_blank');
+    }
+  </script>
+
+<%- include('../partials/footer_modern') %>

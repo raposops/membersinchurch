@@ -1,0 +1,155 @@
+<%- include('partials/head_modern', { pageTitle: 'Cadastrar Membro' }) %>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'cadastro_membros' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Cadastrar Membro' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-4xl w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Novo Membro</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Preencha os dados cadastrais do novo membro.</p>
+        </div>
+        <a href="/lista_membros" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Voltar</span>
+        </a>
+      </div>
+
+      <% if (typeof mensagem !== 'undefined' && mensagem) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span><%= mensagem %></span>
+        </div>
+      <% } %>
+
+      <form action="/cadastro_membros" method="POST" enctype="multipart/form-data" class="ic-card p-6 sm:p-8 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="md:col-span-2">
+            <label for="nome" class="ic-label">Nome completo <span class="text-blue-600">*</span></label>
+            <input type="text" id="nome" name="nome" required placeholder="Ex.: Maria Clara Silva" class="ic-input" />
+          </div>
+
+          <div>
+            <label for="email" class="ic-label">E-mail <span class="text-blue-600">*</span></label>
+            <input type="email" id="email" name="email" required placeholder="nome@email.com" class="ic-input" />
+          </div>
+
+          <div>
+            <label for="telefone" class="ic-label">Telefone / WhatsApp <span class="text-blue-600">*</span></label>
+            <input type="text" id="telefone" name="telefone" required placeholder="(51) 99999-9999" class="ic-input" />
+          </div>
+
+          <div>
+            <label for="data_nascimento" class="ic-label">Data de nascimento <span class="text-blue-600">*</span></label>
+            <input type="date" id="data_nascimento" name="data_nascimento" required class="ic-input" />
+          </div>
+
+          <div>
+            <span class="ic-label">Sexo <span class="text-blue-600">*</span></span>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex items-center gap-2.5 h-[46px] px-4 rounded-xl border border-slate-200 hover:border-blue-300 cursor-pointer transition bg-white">
+                <input type="radio" name="sexo" value="Masculino" required class="accent-blue-600 w-4 h-4" />
+                <span class="text-sm font-medium text-slate-700">Masculino</span>
+              </label>
+              <label class="flex items-center gap-2.5 h-[46px] px-4 rounded-xl border border-slate-200 hover:border-blue-300 cursor-pointer transition bg-white">
+                <input type="radio" name="sexo" value="Feminino" class="accent-indigo-600 w-4 h-4" />
+                <span class="text-sm font-medium text-slate-700">Feminino</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Photo Section -->
+        <div class="pt-5 border-t border-slate-100 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="font-display text-sm font-bold text-slate-900">Foto do Membro</h3>
+              <p class="text-xs text-slate-500">Envie um arquivo de imagem ou capture pela câmera.</p>
+            </div>
+            <button type="button" id="toggleCameraBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer self-start">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>Usar câmera</span>
+            </button>
+          </div>
+
+          <div>
+            <input type="file" id="foto" name="foto" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+          </div>
+
+          <div id="cameraArea" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <video id="video" autoplay playsinline class="w-full max-w-sm mx-auto rounded-lg bg-black"></video>
+            <canvas id="canvas" class="hidden"></canvas>
+            <div class="flex justify-center">
+              <button type="button" id="captureBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="aperture" class="w-4 h-4"></i>
+                <span>Capturar Foto</span>
+              </button>
+            </div>
+          </div>
+
+          <img id="photoPreview" src="" alt="Pré-visualização" class="hidden w-28 h-28 object-cover rounded-2xl border border-slate-200 shadow-sm" />
+          <input type="hidden" name="capturedImage" id="capturedImage" />
+        </div>
+
+        <div class="pt-5 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+          <a href="/lista_membros" class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition">
+            Cancelar
+          </a>
+          <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Cadastrar Membro</span>
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const toggleCameraBtn = document.getElementById('toggleCameraBtn');
+      const cameraArea = document.getElementById('cameraArea');
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      const captureBtn = document.getElementById('captureBtn');
+      const photoPreview = document.getElementById('photoPreview');
+      const capturedImage = document.getElementById('capturedImage');
+      let stream = null;
+
+      toggleCameraBtn.addEventListener('click', async function () {
+        if (!stream) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+            cameraArea.classList.remove('hidden');
+            toggleCameraBtn.innerHTML = '<i data-lucide="camera-off" class="w-4 h-4"></i><span>Fechar câmera</span>';
+            if (window.lucide) window.lucide.createIcons();
+          } catch (err) {
+            alert('Não foi possível acessar a câmera neste dispositivo.');
+          }
+        } else {
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+          cameraArea.classList.add('hidden');
+          toggleCameraBtn.innerHTML = '<i data-lucide="camera" class="w-4 h-4"></i><span>Usar câmera</span>';
+          if (window.lucide) window.lucide.createIcons();
+        }
+      });
+
+      captureBtn.addEventListener('click', function () {
+        if (!video.videoWidth) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/png');
+        photoPreview.src = imageData;
+        photoPreview.classList.remove('hidden');
+        capturedImage.value = imageData;
+      });
+    });
+  </script>
+
+<%- include('partials/footer_modern') %>

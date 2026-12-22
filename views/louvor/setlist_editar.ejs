@@ -1,0 +1,359 @@
+<%- include('../partials/head_modern', { pageTitle: 'Montar Setlist & Escala' }) %>
+<%
+  const dataCultoVal = setlist.data_culto ? new Date(setlist.data_culto).toISOString().split('T')[0] : '';
+  let ensaioVal = '';
+  if (setlist.data_ensaio) {
+    const de = new Date(setlist.data_ensaio);
+    if (!isNaN(de.getTime())) {
+      const pad = n => String(n).padStart(2, '0');
+      ensaioVal = `${de.getFullYear()}-${pad(de.getMonth() + 1)}-${pad(de.getDate())}T${pad(de.getHours())}:${pad(de.getMinutes())}`;
+    }
+  }
+  const rep = Array.isArray(repertorio) ? repertorio : [];
+  const eq = Array.isArray(equipe) ? equipe : [];
+  const esc = Array.isArray(escala) ? escala : [];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'louvor', nomeIgreja }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Montar Setlist & Escala' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <a href="/louvor" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline mb-1">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Voltar aos cultos</span>
+          </a>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900"><%= setlist.titulo_culto || 'Culto' %></h2>
+          <p class="text-sm text-slate-500 mt-0.5">Monte a ordem das músicas por momento e escale a equipe de louvor.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="/louvor/setlist/<%= setlist.id %>" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/20 transition">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span>Visualizar & Compartilhar</span>
+          </a>
+          <a href="/louvor/setlist/<%= setlist.id %>/pdf" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition">
+            <i data-lucide="file-down" class="w-4 h-4 text-rose-500"></i>
+            <span>PDF</span>
+          </a>
+        </div>
+      </div>
+
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- COLUNA ESQUERDA (7 cols): ORDEM DE EXECUÇÃO POR MOMENTOS -->
+        <div class="xl:col-span-7 space-y-5">
+          <!-- Adicionar Canção ao Setlist -->
+          <section class="ic-card p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <i data-lucide="list-plus" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="font-display text-base font-bold text-slate-900">Adicionar Canção à Ordem</h3>
+                  <p class="text-xs text-slate-500">Escolha o momento do culto e a música do repertório</p>
+                </div>
+              </div>
+              <a href="/louvor/musicas" class="text-xs font-semibold text-blue-600 hover:underline">+ Nova no repertório</a>
+            </div>
+
+            <% if (rep.length === 0) { %>
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center justify-between gap-3">
+                <span>Cadastre ao menos uma música no repertório para montar o setlist.</span>
+                <a href="/louvor/musicas" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold shrink-0">Ir ao Repertório</a>
+              </div>
+            <% } else { %>
+              <form action="/louvor/setlist/<%= setlist.id %>/musicas" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                <div class="sm:col-span-5">
+                  <label class="ic-label">Momento do culto <span class="text-blue-600">*</span></label>
+                  <select name="momento" required class="ic-select">
+                    <% MOMENTOS.forEach(mom => { %>
+                      <option value="<%= mom.key %>"><%= mom.label %></option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div class="sm:col-span-7">
+                  <label class="ic-label">Canção do repertório <span class="text-blue-600">*</span></label>
+                  <select name="musica_id" id="selectMusicaRep" required onchange="preencherTomPadrao()" class="ic-select">
+                    <option value="">Selecione a música...</option>
+                    <% rep.forEach(m => { %>
+                      <option value="<%= m.id %>" data-tom="<%= m.tom || '' %>">
+                        <%= m.titulo %><%= m.artista ? ' — ' + m.artista : '' %><%= m.tom ? ' [' + m.tom + ']' : '' %>
+                      </option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div class="sm:col-span-3">
+                  <label class="ic-label">Tom neste culto</label>
+                  <select name="tom_culto" id="tomCultoSelect" class="ic-select">
+                    <option value="">Padrão</option>
+                    <% TONS.forEach(t => { %>
+                      <option value="<%= t %>"><%= t %></option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div class="sm:col-span-4">
+                  <label class="ic-label">Ministro da canção</label>
+                  <input type="text" name="ministro_musica" placeholder="Ex.: Ana" class="ic-input" />
+                </div>
+
+                <div class="sm:col-span-5">
+                  <label class="ic-label">Notas / Transição</label>
+                  <input type="text" name="notas_execucao" placeholder="Ex.: Emendar na próxima" class="ic-input" />
+                </div>
+
+                <div class="sm:col-span-12 flex justify-end">
+                  <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Adicionar ao Setlist</span>
+                  </button>
+                </div>
+              </form>
+            <% } %>
+          </section>
+
+          <!-- Blocos dos 3 Momentos do Culto -->
+          <%
+            const badgeColors = {
+              adoracao: 'bg-blue-50 text-blue-700 border-blue-200/70',
+              ofertas: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+              ministracao_final: 'bg-indigo-50 text-indigo-700 border-indigo-200/70'
+            };
+          %>
+          <% MOMENTOS.forEach((mom, mIdx) => {
+            const itens = (musicasPorMomento && musicasPorMomento[mom.key]) || [];
+          %>
+            <section class="ic-card overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center border <%= badgeColors[mom.key] %>">
+                    <%= mIdx + 1 %>
+                  </span>
+                  <div>
+                    <h3 class="font-display text-sm font-bold text-slate-900"><%= mom.label %></h3>
+                    <p class="text-[11px] text-slate-500"><%= mom.desc %></p>
+                  </div>
+                </div>
+                <span class="text-xs font-semibold text-slate-500"><%= itens.length %> canção(ões)</span>
+              </div>
+
+              <% if (itens.length === 0) { %>
+                <div class="px-5 py-6 text-center text-xs text-slate-400">
+                  Nenhuma música adicionada neste momento ainda.
+                </div>
+              <% } else { %>
+                <ul class="divide-y divide-slate-100">
+                  <% itens.forEach((item, idx) => {
+                    const tomExibir = item.tom_culto || item.tom_padrao;
+                  %>
+                    <li class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">
+                          <%= idx + 1 %>
+                        </span>
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <a href="/louvor/musicas/<%= item.musica_id %>" class="font-semibold text-sm text-slate-900 hover:text-blue-600 truncate">
+                              <%= item.titulo %>
+                            </a>
+                            <% if (tomExibir) { %>
+                              <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold">Tom <%= tomExibir %></span>
+                            <% } %>
+                            <% if (item.bpm) { %>
+                              <span class="text-[11px] text-slate-400 font-medium"><%= item.bpm %> BPM</span>
+                            <% } %>
+                          </div>
+                          <p class="text-xs text-slate-500 mt-0.5 truncate">
+                            <%= item.artista || '' %>
+                            <% if (item.ministro_musica) { %> · Ministro: <strong class="text-slate-700"><%= item.ministro_musica %></strong><% } %>
+                            <% if (item.notas_execucao) { %> · <%= item.notas_execucao %><% } %>
+                          </p>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-1 shrink-0">
+                        <form action="/louvor/setlist/<%= setlist.id %>/musicas/<%= item.id %>/mover" method="POST" class="inline">
+                          <input type="hidden" name="direcao" value="up" />
+                          <button type="submit" <%= idx === 0 ? 'disabled' : '' %> class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-30 cursor-pointer transition" title="Subir na ordem">
+                            <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                          </button>
+                        </form>
+                        <form action="/louvor/setlist/<%= setlist.id %>/musicas/<%= item.id %>/mover" method="POST" class="inline">
+                          <input type="hidden" name="direcao" value="down" />
+                          <button type="submit" <%= idx === itens.length - 1 ? 'disabled' : '' %> class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-30 cursor-pointer transition" title="Descer na ordem">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                          </button>
+                        </form>
+                        <form action="/louvor/setlist/<%= setlist.id %>/musicas/<%= item.id %>/remover" method="POST" class="inline">
+                          <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition" title="Remover do setlist">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                          </button>
+                        </form>
+                      </div>
+                    </li>
+                  <% }) %>
+                </ul>
+              <% } %>
+            </section>
+          <% }) %>
+        </div>
+
+        <!-- COLUNA DIREITA (5 cols): ESCALA DA EQUIPE + DADOS DO CULTO -->
+        <div class="xl:col-span-5 space-y-5">
+          <!-- Escala da Equipe -->
+          <section class="ic-card p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="font-display text-base font-bold text-slate-900">Escala da Equipe</h3>
+                  <p class="text-xs text-slate-500"><%= esc.length %> integrante(s) escalado(s)</p>
+                </div>
+              </div>
+              <a href="/louvor/equipe" class="text-xs font-semibold text-blue-600 hover:underline">Gerenciar equipe</a>
+            </div>
+
+            <% if (eq.length === 0) { %>
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center justify-between gap-2">
+                <span>Cadastre integrantes na Equipe de Louvor primeiro.</span>
+                <a href="/louvor/equipe" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold shrink-0">Ir à Equipe</a>
+              </div>
+            <% } else { %>
+              <form action="/louvor/setlist/<%= setlist.id %>/escala" method="POST" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="ic-label">Integrante</label>
+                    <select name="equipe_id" id="selectEquipe" required onchange="preencherFuncaoPadrao()" class="ic-select">
+                      <option value="">Selecione...</option>
+                      <% eq.forEach(p => { %>
+                        <option value="<%= p.id %>" data-funcao="<%= p.funcao %>"><%= p.nome %> (<%= p.funcao %>)</option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="ic-label">Função no culto</label>
+                    <select name="funcao_culto" id="selectFuncaoCulto" required class="ic-select">
+                      <% FUNCOES_EQUIPE.forEach(f => { %>
+                        <option value="<%= f %>"><%= f %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="w-full h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  <span>Escalar neste Culto</span>
+                </button>
+              </form>
+            <% } %>
+
+            <% if (esc.length > 0) { %>
+              <ul class="divide-y divide-slate-100 pt-2">
+                <% esc.forEach(e => {
+                  const stClass = e.status === 'confirmado'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : (e.status === 'indisponivel' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700');
+                  const stLabel = e.status === 'confirmado' ? 'Confirmado' : (e.status === 'indisponivel' ? 'Indisponível' : 'Pendente');
+                %>
+                  <li class="py-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-slate-900 truncate"><%= e.nome %></p>
+                      <p class="text-xs text-slate-500"><%= e.funcao_culto %></p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold <%= stClass %>"><%= stLabel %></span>
+                      <form action="/louvor/setlist/<%= setlist.id %>/escala/<%= e.id %>/remover" method="POST" class="inline">
+                        <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Remover da escala">
+                          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </li>
+                <% }) %>
+              </ul>
+            <% } %>
+          </section>
+
+          <!-- Dados do Culto -->
+          <section class="ic-card p-6 space-y-4">
+            <h3 class="font-display text-base font-bold text-slate-900 pb-2 border-b border-slate-100">Dados do Culto</h3>
+            <form action="/louvor/setlist/<%= setlist.id %>/editar" method="POST" class="space-y-3.5">
+              <div>
+                <label class="ic-label">Título</label>
+                <input type="text" name="titulo_culto" value="<%= setlist.titulo_culto || '' %>" required class="ic-input" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="ic-label">Data</label>
+                  <input type="date" name="data_culto" value="<%= dataCultoVal %>" required class="ic-input" />
+                </div>
+                <div>
+                  <label class="ic-label">Horário</label>
+                  <input type="time" name="horario_culto" value="<%= setlist.horario_culto || '' %>" class="ic-input" />
+                </div>
+              </div>
+              <div>
+                <label class="ic-label">Ensaio</label>
+                <input type="datetime-local" name="data_ensaio" value="<%= ensaioVal %>" class="ic-input" />
+              </div>
+              <div>
+                <label class="ic-label">Tema</label>
+                <input type="text" name="tema_pregacao" value="<%= setlist.tema_pregacao || '' %>" class="ic-input" />
+              </div>
+              <div>
+                <label class="ic-label">Observações</label>
+                <textarea name="observacoes" rows="2" class="ic-textarea"><%= setlist.observacoes || '' %></textarea>
+              </div>
+              <button type="submit" class="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                Salvar Dados do Culto
+              </button>
+            </form>
+
+            <form action="/louvor/setlist/<%= setlist.id %>/excluir" method="POST" onsubmit="return confirm('Excluir este culto e toda a sua escala?');" class="pt-3 border-t border-slate-100">
+              <button type="submit" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition cursor-pointer">
+                Excluir Culto
+              </button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function preencherTomPadrao() {
+      const sel = document.getElementById('selectMusicaRep');
+      const opt = sel && sel.options[sel.selectedIndex];
+      const tomSel = document.getElementById('tomCultoSelect');
+      if (opt && opt.dataset.tom && tomSel) {
+        tomSel.value = opt.dataset.tom;
+      }
+    }
+
+    function preencherFuncaoPadrao() {
+      const sel = document.getElementById('selectEquipe');
+      const opt = sel && sel.options[sel.selectedIndex];
+      const fnSel = document.getElementById('selectFuncaoCulto');
+      if (opt && opt.dataset.funcao && fnSel) {
+        fnSel.value = opt.dataset.funcao;
+      }
+    }
+  </script>
+
+<%- include('../partials/footer_modern') %>

@@ -1,0 +1,55 @@
+<%- include('partials/head_modern', { pageTitle: 'Cadastrar Administrador' }) %>
+<body class="auth-canvas min-h-screen flex flex-col items-center justify-center px-5 py-10">
+
+  <main class="w-full max-w-[420px] animate-fade-up">
+    <div class="flex flex-col items-center text-center mb-8">
+      <%- include('partials/brand_logo', { isCompact: false, withTagline: true }) %>
+    </div>
+
+    <div class="mb-6 text-center">
+      <h1 class="font-display text-xl font-bold text-slate-900">Cadastro de Administrador</h1>
+      <p class="mt-1 text-sm text-slate-500">Crie uma nova conta administrativa para sua igreja.</p>
+    </div>
+
+    <form action="/cadastro-admin" method="POST" class="space-y-4">
+      <div>
+        <label for="nome" class="ic-label">Nome completo</label>
+        <input id="nome" type="text" name="nome" placeholder="Seu nome" required class="ic-input" />
+      </div>
+      <div>
+        <label for="email" class="ic-label">E-mail</label>
+        <input id="email" type="email" name="email" placeholder="admin@igreja.com" required class="ic-input" />
+      </div>
+      <div>
+        <label for="username" class="ic-label">Nome de usuário</label>
+        <input id="username" type="text" name="username" placeholder="usuario" required class="ic-input" />
+      </div>
+      <div>
+        <label for="password" class="ic-label">Senha</label>
+        <input id="password" type="password" name="password" placeholder="Crie uma senha" required class="ic-input" />
+      </div>
+      <div>
+        <label for="confirm_password" class="ic-label">Confirmar senha</label>
+        <input id="confirm_password" type="password" name="confirm_password" placeholder="Repita a senha" required class="ic-input" />
+      </div>
+
+      <button type="submit" class="w-full h-12 mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[15px] shadow-sm shadow-blue-600/20 transition cursor-pointer">
+        Cadastrar Administrador
+      </button>
+    </form>
+
+    <div class="mt-8 pt-6 border-t border-slate-200/80 text-center">
+      <a href="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Voltar ao login</span>
+      </a>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

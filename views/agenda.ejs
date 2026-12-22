@@ -1,0 +1,720 @@
+<%- include('partials/head_modern', { pageTitle: 'Agenda' }) %>
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<style>
+  .fc {
+    --fc-border-color: #eef2f6;
+    --fc-today-bg-color: #eff6ff;
+    --fc-event-bg-color: #2563eb;
+    --fc-event-border-color: #2563eb;
+    --fc-button-bg-color: #ffffff;
+    --fc-button-border-color: #e2e8f0;
+    --fc-button-text-color: #334155;
+    --fc-button-hover-bg-color: #f8fafc;
+    --fc-button-hover-border-color: #cbd5e1;
+    --fc-button-active-bg-color: #2563eb;
+    --fc-button-active-border-color: #2563eb;
+    font-family: 'Inter', sans-serif;
+  }
+  .fc .fc-toolbar-title {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: capitalize;
+  }
+  .fc .fc-button {
+    border-radius: 10px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    padding: 0.42rem 0.8rem !important;
+    box-shadow: none !important;
+  }
+  .fc .fc-button-primary:not(:disabled).fc-button-active,
+  .fc .fc-button-primary:not(:disabled):active {
+    color: #ffffff !important;
+  }
+  .fc .fc-col-header-cell-cushion {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    padding: 10px 4px;
+  }
+  .fc .fc-daygrid-day-number {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    padding: 6px 8px;
+  }
+  .fc .fc-day-today .fc-daygrid-day-number {
+    background: #2563eb;
+    color: #ffffff;
+    border-radius: 9999px;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px;
+    padding: 0;
+  }
+  .fc .fc-daygrid-event {
+    border-radius: 7px;
+    padding: 2px 6px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    border: none !important;
+    cursor: pointer;
+  }
+  @media (max-width: 640px) {
+    .fc .fc-header-toolbar {
+      flex-direction: column;
+      gap: 10px;
+    }
+    .fc .fc-toolbar-chunk {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+  }
+</style>
+<%
+  const cats = typeof CATEGORIAS_AGENDA !== 'undefined' ? CATEGORIAS_AGENDA : [];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'agenda' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Agenda' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-5 animate-fade-up">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Agenda da Igreja</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Calendário unificado de cultos, ministérios, batismos e ensaios com divulgação rápida.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="compartilharProgramacaoSemana()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Programação no WhatsApp</span>
+          </button>
+          <button type="button" onclick="abrirNovoEventoHoje()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+            <span>Novo Evento</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros por Categoria + Camadas Integradas -->
+      <section class="ic-card p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <!-- Pílulas de categoria -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-cat-btn="all" onclick="selecionarCategoria('all')" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition cursor-pointer">
+            Todos
+          </button>
+          <% cats.forEach(c => { %>
+            <button
+              type="button"
+              data-cat-btn="<%= c.key %>"
+              onclick="selecionarCategoria('<%= c.key %>')"
+              class="cat-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:border-slate-300 transition cursor-pointer"
+            >
+              <span class="w-2 h-2 rounded-full" style="background-color: <%= c.color %>"></span>
+              <span><%= c.label %></span>
+            </button>
+          <% }) %>
+        </div>
+
+        <!-- Camadas integradas (Batismos, Louvor, Aniversários) -->
+        <div class="flex flex-wrap items-center gap-3 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-100 text-xs">
+          <span class="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">Integrar:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-600">
+            <input type="checkbox" id="toggleBatismos" checked onchange="recarregarFeed()" class="accent-emerald-600 w-3.5 h-3.5 rounded" />
+            <span>Batismos</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-600">
+            <input type="checkbox" id="toggleLouvor" checked onchange="recarregarFeed()" class="accent-indigo-600 w-3.5 h-3.5 rounded" />
+            <span>Louvor</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-600">
+            <input type="checkbox" id="toggleAniversarios" onchange="recarregarFeed()" class="accent-pink-500 w-3.5 h-3.5 rounded" />
+            <span>Aniversários</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- SPLIT-VIEW: CALENDÁRIO (8 cols) + PAINEL LATERAL DE PRÓXIMOS EVENTOS (4 cols) -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Calendário Principal -->
+        <div class="ic-card p-4 sm:p-6 lg:col-span-8">
+          <div id="calendar"></div>
+        </div>
+
+        <!-- Painel Lateral Direito -->
+        <aside class="lg:col-span-4 space-y-5">
+          <!-- Card em Destaque do Próximo Evento -->
+          <div id="cardProximoDestaque" class="rounded-2xl p-5 text-white bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-600 shadow-lg shadow-blue-600/15">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold uppercase tracking-wider text-blue-100">Próximo Compromisso</span>
+              <span id="destaqueCountdown" class="px-2.5 py-0.5 rounded-full bg-white/20 font-bold text-[11px]">Carregando...</span>
+            </div>
+            <h3 id="destaqueTitulo" class="font-display text-lg font-extrabold mt-2.5 leading-snug">Carregando agenda...</h3>
+            <p id="destaqueMeta" class="text-xs text-blue-100 mt-1.5"></p>
+            <div id="destaqueAcoes" class="mt-4 flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Timeline de Próximos Eventos -->
+          <div class="ic-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-display text-sm font-bold text-slate-900">Próximos Eventos</h3>
+                <p class="text-[11px] text-slate-500">Linha do tempo filtrada pelas opções acima</p>
+              </div>
+              <span id="timelineCount" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">0</span>
+            </div>
+
+            <div id="timelineLista" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
+              <div class="p-8 text-center text-xs text-slate-400">Carregando eventos...</div>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast de sucesso -->
+  <div id="alertaSucesso" class="fixed top-5 right-5 hidden items-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow-lg z-50">
+    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+    <span id="alertaSucessoTexto">Salvo com sucesso!</span>
+  </div>
+
+  <!-- MODAL: CRIAR / EDITAR EVENTO -->
+  <div id="eventModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) fecharModal()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 id="modalTitle" class="font-display text-base font-bold text-slate-900">Novo Evento</h3>
+        <button type="button" onclick="fecharModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Barra de Compartilhamento (aparece ao editar evento existente) -->
+      <div id="barraCompartilharEvento" class="hidden px-6 py-3 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" onclick="compartilharEventoModalWpp()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+          <span>Divulgar no WhatsApp</span>
+        </button>
+        <a id="linkGoogleCalModal" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">
+          <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+          <span>+ Google Agenda</span>
+        </a>
+        <a id="linkIcsModal" href="#" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Baixar .ICS</span>
+        </a>
+      </div>
+
+      <form id="eventForm" class="p-6 overflow-y-auto space-y-4">
+        <input type="hidden" id="eventId" name="id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+          <div class="sm:col-span-7">
+            <label for="titulo" class="ic-label">Título do evento <span class="text-blue-600">*</span></label>
+            <input id="titulo" type="text" name="titulo" required placeholder="Ex.: Culto de Celebração" class="ic-input" />
+          </div>
+
+          <div class="sm:col-span-5">
+            <label for="categoria" class="ic-label">Categoria</label>
+            <select id="categoria" name="categoria" class="ic-select">
+              <% cats.forEach(c => { %>
+                <option value="<%= c.key %>"><%= c.key %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="sm:col-span-6">
+            <label for="data_inicio" class="ic-label">Data início <span class="text-blue-600">*</span></label>
+            <input type="date" id="data_inicio" name="data_inicio" required class="ic-input" />
+          </div>
+
+          <div class="sm:col-span-6">
+            <label for="data_fim" class="ic-label">Data fim</label>
+            <input type="date" id="data_fim" name="data_fim" class="ic-input" />
+          </div>
+
+          <div class="sm:col-span-6">
+            <label for="hora_inicio" class="ic-label">Horário início</label>
+            <input type="time" id="hora_inicio" name="hora_inicio" class="ic-input" />
+          </div>
+
+          <div class="sm:col-span-6">
+            <label for="hora_fim" class="ic-label">Horário fim</label>
+            <input type="time" id="hora_fim" name="hora_fim" class="ic-input" />
+          </div>
+
+          <div class="sm:col-span-6">
+            <label for="local" class="ic-label">Local</label>
+            <input id="local" type="text" name="local" placeholder="Ex.: Templo Principal" class="ic-input" />
+          </div>
+
+          <div class="sm:col-span-6">
+            <label for="responsavel" class="ic-label">Ministério / Responsável</label>
+            <input id="responsavel" type="text" name="responsavel" placeholder="Ex.: Jovens, Pastoral..." class="ic-input" />
+          </div>
+
+          <div id="campoRepeticao" class="sm:col-span-12">
+            <label for="repetir_semanas" class="ic-label">Repetição semanal (opcional)</label>
+            <select id="repetir_semanas" name="repetir_semanas" class="ic-select">
+              <option value="1">Evento único (não repetir)</option>
+              <option value="2">Repetir semanalmente por 2 semanas</option>
+              <option value="4">Repetir semanalmente por 4 semanas (1 mês)</option>
+              <option value="8">Repetir semanalmente por 8 semanas (2 meses)</option>
+              <option value="12">Repetir semanalmente por 12 semanas (3 meses)</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-12">
+            <label for="descricao" class="ic-label">Descrição / Recados</label>
+            <textarea id="descricao" name="descricao" rows="3" placeholder="Detalhes, orientações ou observações do evento..." class="ic-textarea"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <button type="button" id="deleteButton" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-semibold transition cursor-pointer">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Excluir</span>
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="fecharModal()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+              Salvar Evento
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ITEM INTEGRADO (BATISMO / LOUVOR / ANIVERSÁRIO) -->
+  <div id="modalIntegrado" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) fecharModalIntegrado()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <span id="intOrigemBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Integrado</span>
+        <button type="button" onclick="fecharModalIntegrado()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-3">
+        <h3 id="intTitulo" class="font-display text-lg font-bold text-slate-900"></h3>
+        <p id="intData" class="text-sm font-medium text-blue-600"></p>
+        <p id="intDesc" class="text-sm text-slate-600"></p>
+        <div class="pt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" onclick="compartilharIntegradoWpp()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+            <span>WhatsApp</span>
+          </button>
+          <a id="intLinkModulo" href="#" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+            <span>Abrir no Módulo</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const nomeIgrejaAtual = <%- JSON.stringify(typeof nomeIgreja !== 'undefined' && nomeIgreja ? nomeIgreja : 'Nossa Igreja') %>;
+    let calendar = null;
+    let todosEventos = [];
+    let categoriaAtiva = 'all';
+    let eventoModalAtual = null;
+    let itemIntegradoAtual = null;
+
+    const MESES_CURTOS = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+
+    function mostrarAlerta(texto) {
+      const alerta = document.getElementById('alertaSucesso');
+      document.getElementById('alertaSucessoTexto').textContent = texto;
+      alerta.classList.remove('hidden');
+      alerta.classList.add('flex');
+      setTimeout(() => {
+        alerta.classList.add('hidden');
+        alerta.classList.remove('flex');
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatarDataBr(isoStr) {
+      if (!isoStr) return '';
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' });
+    }
+
+    function diasAte(isoStr) {
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const alvo = new Date(y, m - 1, d);
+      return Math.round((alvo - hoje) / 86400000);
+    }
+
+    function montarLinkGoogleCalendar(ev) {
+      const p = ev.extendedProps || {};
+      const dIni = (p.data_inicio || '').replace(/-/g, '');
+      const dFim = (p.data_fim || p.data_inicio || '').replace(/-/g, '');
+      let datesParam = `${dIni}/${dFim}`;
+      if (p.hora_inicio) {
+        const hi = p.hora_inicio.replace(':', '') + '00';
+        const hf = (p.hora_fim ? p.hora_fim.replace(':', '') : hi.slice(0, 4)) + '00';
+        datesParam = `${dIni}T${hi}/${dFim}T${hf}`;
+      }
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: ev.title || 'Evento',
+        dates: datesParam,
+        details: p.descricao || '',
+        location: p.local || ''
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function montarTextoWhatsappEvento(ev) {
+      const p = ev.extendedProps || {};
+      const linhas = [];
+      linhas.push(`*${ev.title}* — ${nomeIgrejaAtual}`);
+      linhas.push(`Data: ${formatarDataBr(p.data_inicio)}${p.hora_inicio ? ' às ' + p.hora_inicio : ''}${p.hora_fim ? ' até ' + p.hora_fim : ''}`);
+      if (p.local) linhas.push(`Local: ${p.local}`);
+      if (p.responsavel) linhas.push(`Responsável: ${p.responsavel}`);
+      if (p.descricao) {
+        linhas.push('');
+        linhas.push(p.descricao);
+      }
+      linhas.push('');
+      linhas.push('Esperamos por você!');
+      return linhas.join('\n');
+    }
+
+    function eventosFiltrados() {
+      if (categoriaAtiva === 'all') return todosEventos;
+      return todosEventos.filter(ev => (ev.extendedProps?.categoria || '') === categoriaAtiva);
+    }
+
+    function renderizarPainelLateral() {
+      const filtrados = eventosFiltrados();
+      const hojeIso = new Date().toISOString().split('T')[0];
+
+      const futuros = filtrados
+        .filter(ev => (ev.extendedProps?.data_inicio || '') >= hojeIso)
+        .sort((a, b) => {
+          const da = (a.extendedProps?.data_inicio || '') + ' ' + (a.extendedProps?.hora_inicio || '99:99');
+          const db = (b.extendedProps?.data_inicio || '') + ' ' + (b.extendedProps?.hora_inicio || '99:99');
+          return da.localeCompare(db);
+        });
+
+      document.getElementById('timelineCount').textContent = futuros.length;
+
+      // 1. Card de destaque
+      const destaqueTitulo = document.getElementById('destaqueTitulo');
+      const destaqueMeta = document.getElementById('destaqueMeta');
+      const destaqueCountdown = document.getElementById('destaqueCountdown');
+      const destaqueAcoes = document.getElementById('destaqueAcoes');
+
+      if (futuros.length === 0) {
+        destaqueCountdown.textContent = 'Agenda livre';
+        destaqueTitulo.textContent = 'Nenhum evento futuro';
+        destaqueMeta.textContent = 'Clique em "Novo Evento" ou em qualquer dia do calendário para agendar.';
+        destaqueAcoes.innerHTML = `<button type="button" onclick="abrirNovoEventoHoje()" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 text-xs font-bold cursor-pointer">+ Agendar agora</button>`;
+      } else {
+        const prox = futuros[0];
+        const p = prox.extendedProps || {};
+        const diff = diasAte(p.data_inicio);
+        destaqueCountdown.textContent = diff === 0 ? 'Hoje!' : (diff === 1 ? 'Amanhã' : `Em ${diff} dias`);
+        destaqueTitulo.textContent = prox.title;
+        destaqueMeta.textContent = [
+          formatarDataBr(p.data_inicio),
+          p.hora_inicio ? p.hora_inicio : null,
+          p.local ? p.local : null
+        ].filter(Boolean).join(' · ');
+
+        const wppUrl = `https://wa.me/?text=${encodeURIComponent(montarTextoWhatsappEvento(prox))}`;
+        const gcalUrl = montarLinkGoogleCalendar(prox);
+        destaqueAcoes.innerHTML = `
+          <a href="${wppUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 text-xs font-bold hover:bg-blue-50 transition">Divulgar WhatsApp</a>
+          <a href="${gcalUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">+ Google Agenda</a>
+        `;
+      }
+
+      // 2. Timeline lateral
+      const listaEl = document.getElementById('timelineLista');
+      if (futuros.length === 0) {
+        listaEl.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">Nenhum evento futuro neste filtro.</div>';
+        return;
+      }
+
+      listaEl.innerHTML = futuros.slice(0, 15).map((ev, idx) => {
+        const p = ev.extendedProps || {};
+        const parts = (p.data_inicio || '2026-01-01').split('-');
+        const dia = parts[2] || '--';
+        const mesTxt = MESES_CURTOS[parseInt(parts[1], 10) - 1] || '';
+        const cor = ev.backgroundColor || '#2563eb';
+        return `
+          <button type="button" onclick="clicarItemTimeline('${escapeHtml(ev.id)}')" class="w-full text-left px-4 py-3.5 flex items-center gap-3 hover:bg-slate-50 transition cursor-pointer">
+            <div class="w-11 h-11 rounded-xl flex flex-col items-center justify-center shrink-0 leading-none border" style="background-color:${cor}12; border-color:${cor}30; color:${cor};">
+              <span class="text-sm font-extrabold">${dia}</span>
+              <span class="text-[10px] font-bold mt-0.5">${mesTxt}</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(ev.title)}</p>
+              <p class="text-xs text-slate-500 truncate mt-0.5">
+                ${p.hora_inicio ? escapeHtml(p.hora_inicio) + ' · ' : ''}${escapeHtml(p.local || p.responsavel || p.categoria || '')}
+              </p>
+            </div>
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${cor}"></span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function clicarItemTimeline(evId) {
+      const ev = todosEventos.find(e => String(e.id) === String(evId));
+      if (!ev) return;
+      abrirDetalhesEvento(ev);
+    }
+
+    function selecionarCategoria(cat) {
+      categoriaAtiva = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const ativo = btn.dataset.catBtn === cat;
+        if (ativo) {
+          btn.className = 'cat-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition cursor-pointer';
+        } else {
+          btn.className = 'cat-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:border-slate-300 transition cursor-pointer';
+        }
+      });
+
+      if (calendar) {
+        calendar.removeAllEvents();
+        calendar.addEventSource(eventosFiltrados());
+      }
+      renderizarPainelLateral();
+    }
+
+    async function recarregarFeed() {
+      const b = document.getElementById('toggleBatismos')?.checked ? '1' : '0';
+      const l = document.getElementById('toggleLouvor')?.checked ? '1' : '0';
+      const a = document.getElementById('toggleAniversarios')?.checked ? '1' : '0';
+      try {
+        const res = await fetch(`/api/eventos?batismos=${b}&louvor=${l}&aniversarios=${a}`);
+        if (!res.ok) return;
+        todosEventos = await res.json();
+        if (calendar) {
+          calendar.removeAllEvents();
+          calendar.addEventSource(eventosFiltrados());
+        }
+        renderizarPainelLateral();
+      } catch (e) {
+        console.error('Erro ao carregar feed da agenda:', e);
+      }
+    }
+
+    function abrirModal() {
+      const modal = document.getElementById('eventModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function fecharModal() {
+      document.getElementById('eventForm').reset();
+      document.getElementById('eventId').value = '';
+      document.getElementById('modalTitle').textContent = 'Novo Evento';
+      document.getElementById('deleteButton').classList.add('hidden');
+      document.getElementById('barraCompartilharEvento').classList.add('hidden');
+      document.getElementById('campoRepeticao').classList.remove('hidden');
+      eventoModalAtual = null;
+      const modal = document.getElementById('eventModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function abrirNovoEventoHoje(dataIso) {
+      fecharModal();
+      const dt = dataIso || new Date().toISOString().split('T')[0];
+      document.getElementById('data_inicio').value = dt;
+      document.getElementById('data_fim').value = dt;
+      abrirModal();
+    }
+
+    function abrirDetalhesEvento(evObj) {
+      const p = evObj.extendedProps || {};
+      if (p.origem && p.origem !== 'evento') {
+        itemIntegradoAtual = evObj;
+        document.getElementById('intOrigemBadge').textContent =
+          p.origem === 'batismo' ? 'Batismos' : (p.origem === 'louvor' ? 'Ministério de Louvor' : 'Aniversariantes');
+        document.getElementById('intTitulo').textContent = evObj.title;
+        document.getElementById('intData').textContent =
+          formatarDataBr(p.data_inicio) + (p.hora_inicio ? ' · ' + p.hora_inicio : '') + (p.local ? ' · ' + p.local : '');
+        document.getElementById('intDesc').textContent = p.descricao || '';
+        document.getElementById('intLinkModulo').href = p.linkExterno || '/dashboard';
+        const m = document.getElementById('modalIntegrado');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      eventoModalAtual = evObj;
+      document.getElementById('modalTitle').textContent = 'Editar Evento';
+      document.getElementById('eventId').value = p.rawId || evObj.id;
+      document.getElementById('titulo').value = evObj.title || '';
+      document.getElementById('categoria').value = p.categoria || 'Culto';
+      document.getElementById('data_inicio').value = p.data_inicio || '';
+      document.getElementById('data_fim').value = p.data_fim || p.data_inicio || '';
+      document.getElementById('hora_inicio').value = p.hora_inicio || '';
+      document.getElementById('hora_fim').value = p.hora_fim || '';
+      document.getElementById('local').value = p.local || '';
+      document.getElementById('responsavel').value = p.responsavel || '';
+      document.getElementById('descricao').value = p.descricao || '';
+
+      document.getElementById('deleteButton').classList.remove('hidden');
+      document.getElementById('campoRepeticao').classList.add('hidden');
+      document.getElementById('barraCompartilharEvento').classList.remove('hidden');
+      document.getElementById('linkGoogleCalModal').href = montarLinkGoogleCalendar(evObj);
+      document.getElementById('linkIcsModal').href = `/eventos/${p.rawId || evObj.id}/ics`;
+
+      abrirModal();
+    }
+
+    function fecharModalIntegrado() {
+      const m = document.getElementById('modalIntegrado');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function compartilharEventoModalWpp() {
+      if (!eventoModalAtual) return;
+      window.open(`https://wa.me/?text=${encodeURIComponent(montarTextoWhatsappEvento(eventoModalAtual))}`, '_blank', 'noopener');
+    }
+
+    function compartilharIntegradoWpp() {
+      if (!itemIntegradoAtual) return;
+      window.open(`https://wa.me/?text=${encodeURIComponent(montarTextoWhatsappEvento(itemIntegradoAtual))}`, '_blank', 'noopener');
+    }
+
+    function compartilharProgramacaoSemana() {
+      const hojeIso = new Date().toISOString().split('T')[0];
+      const limite = new Date();
+      limite.setDate(limite.getDate() + 14);
+      const limiteIso = limite.toISOString().split('T')[0];
+
+      const proximos = eventosFiltrados()
+        .filter(ev => {
+          const d = ev.extendedProps?.data_inicio || '';
+          return d >= hojeIso && d <= limiteIso && ev.extendedProps?.origem !== 'aniversario';
+        })
+        .sort((a, b) => (a.extendedProps?.data_inicio || '').localeCompare(b.extendedProps?.data_inicio || ''));
+
+      const linhas = [`*PROGRAMAÇÃO — ${nomeIgrejaAtual.toUpperCase()}*`, 'Confira os próximos eventos:\n'];
+      if (proximos.length === 0) {
+        linhas.push('Nenhum evento agendado para os próximos 14 dias.');
+      } else {
+        proximos.forEach(ev => {
+          const p = ev.extendedProps || {};
+          linhas.push(`• *${ev.title}*`);
+          linhas.push(`  ${formatarDataBr(p.data_inicio)}${p.hora_inicio ? ' às ' + p.hora_inicio : ''}${p.local ? ' · ' + p.local : ''}`);
+        });
+      }
+      linhas.push('\nParticipe conosco!');
+      window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const calendarEl = document.getElementById('calendar');
+      calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'pt-br',
+        selectable: true,
+        height: 'auto',
+        dayMaxEvents: 3,
+        buttonText: {
+          today: 'Hoje',
+          month: 'Mês',
+          week: 'Semana',
+          list: 'Lista'
+        },
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,timeGridWeek,listMonth'
+        },
+        dateClick: function (info) {
+          abrirNovoEventoHoje(info.dateStr);
+        },
+        eventClick: function (info) {
+          const matched = todosEventos.find(e => String(e.id) === String(info.event.id));
+          if (matched) abrirDetalhesEvento(matched);
+        }
+      });
+
+      calendar.render();
+      recarregarFeed();
+    });
+
+    document.getElementById('deleteButton').addEventListener('click', async () => {
+      const id = document.getElementById('eventId').value;
+      if (!id || !confirm('Tem certeza que deseja excluir este evento?')) return;
+      const res = await fetch(`/eventos/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        fecharModal();
+        await recarregarFeed();
+        mostrarAlerta('Evento excluído com sucesso!');
+      } else {
+        alert('Erro ao excluir evento.');
+      }
+    });
+
+    document.getElementById('eventForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const evento = {};
+      formData.forEach((v, k) => (evento[k] = v));
+
+      const isEdit = Boolean(evento.id);
+      const metodo = isEdit ? 'PUT' : 'POST';
+      const url = isEdit ? `/eventos/${evento.id}` : '/eventos';
+
+      const res = await fetch(url, {
+        method: metodo,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(evento)
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        fecharModal();
+        await recarregarFeed();
+        mostrarAlerta(
+          isEdit
+            ? 'Evento atualizado com sucesso!'
+            : (data.count > 1 ? `${data.count} eventos recorrentes criados!` : 'Evento criado com sucesso!')
+        );
+      } else {
+        alert('Erro ao salvar evento.');
+      }
+    });
+  </script>
+
+<%- include('partials/footer_modern') %>

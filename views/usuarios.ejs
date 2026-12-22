@@ -1,0 +1,55 @@
+<%- include('partials/head_modern', { pageTitle: 'Usuários' }) %>
+<%
+  const lista = Array.isArray(usuarios) ? usuarios : [];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'usuarios' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Usuários Cadastrados' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-5xl w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Usuários Cadastrados</h2>
+          <p class="text-sm text-slate-500 mt-0.5"><%= lista.length %> conta(s) vinculada(s)</p>
+        </div>
+        <a href="/cadastro" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>Gerenciar Usuários</span>
+        </a>
+      </div>
+
+      <div class="ic-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+              <tr>
+                <th class="px-5 py-3">ID</th>
+                <th class="px-4 py-3">Nome</th>
+                <th class="px-5 py-3">E-mail</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% if (lista.length > 0) { %>
+                <% lista.forEach(usuario => { %>
+                  <tr class="hover:bg-slate-50/70 transition">
+                    <td class="px-5 py-3.5 text-slate-500 font-mono text-xs">#<%= usuario.id %></td>
+                    <td class="px-4 py-3.5 font-semibold text-slate-900"><%= usuario.nome %></td>
+                    <td class="px-5 py-3.5 text-slate-600"><%= usuario.email %></td>
+                  </tr>
+                <% }); %>
+              <% } else { %>
+                <tr>
+                  <td colspan="3" class="px-5 py-10 text-center text-slate-500">Nenhum usuário cadastrado.</td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<%- include('partials/footer_modern') %>

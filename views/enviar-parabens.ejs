@@ -1,0 +1,30 @@
+<%- include('partials/head_modern', { pageTitle: 'Parabéns Enviado' }) %>
+<body class="auth-canvas min-h-screen flex items-center justify-center px-5 py-10">
+
+  <main class="ic-card p-8 sm:p-10 max-w-md w-full text-center animate-fade-up">
+    <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-5">
+      <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+    </div>
+
+    <h1 class="font-display text-2xl font-bold text-slate-900">Parabéns Enviado!</h1>
+    <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+      A mensagem de felicitações foi enviada com sucesso para <strong class="text-slate-900"><%= membro && membro.nome ? membro.nome : 'o membro' %></strong>.
+    </p>
+
+    <div class="mt-7 flex flex-col sm:flex-row gap-2.5 justify-center">
+      <a href="/aniversariantes" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition">
+        Ver Aniversariantes
+      </a>
+      <a href="/dashboard" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition">
+        Voltar ao Dashboard
+      </a>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

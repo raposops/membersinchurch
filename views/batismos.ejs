@@ -1,0 +1,574 @@
+<%- include('partials/head_modern', { pageTitle: 'Batismos & Certificados' }) %>
+<%
+  const lista = Array.isArray(batismos) ? batismos : [];
+  const ig = typeof igreja !== 'undefined' && igreja ? igreja : {};
+  const totalAgendados = lista.filter(b => (b.status || 'agendado') === 'agendado').length;
+  const totalRealizados = lista.filter(b => b.status === 'realizado').length;
+  const temModeloProprio = Boolean(ig.certificado_modelo_url);
+  const pastorDefault = ig.igreja_pastor_titular || '';
+  const localDefault = ig.nome_igreja || '';
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'batismos' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Batismos & Certificados' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Header & Tabs -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Batismos & Certificados</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Cadastre batizandos, personalize ou envie o modelo da igreja, imprima e envie certificados em PDF.</p>
+        </div>
+
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/60 border border-slate-200/80 self-start">
+          <button id="tabBtnLista" type="button" onclick="trocarAba('lista')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-sm transition cursor-pointer">
+            <i data-lucide="droplets" class="w-4 h-4"></i>
+            <span>Batizandos (<%= lista.length %>)</span>
+          </button>
+          <button id="tabBtnModelo" type="button" onclick="trocarAba('modelo')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span>Modelo de Certificado</span>
+          </button>
+        </div>
+      </div>
+
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <!-- KPIs -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="ic-card p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Cadastrados</p>
+            <p class="font-display text-3xl font-extrabold text-slate-900 mt-1"><%= lista.length %></p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="droplets" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="ic-card p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Agendados</p>
+            <p class="font-display text-3xl font-extrabold text-amber-600 mt-1"><%= totalAgendados %></p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="ic-card p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Realizados</p>
+            <p class="font-display text-3xl font-extrabold text-emerald-600 mt-1"><%= totalRealizados %></p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <button type="button" onclick="trocarAba('modelo')" class="ic-card p-5 flex items-center justify-between text-left hover:border-blue-300/80 transition cursor-pointer">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Modelo Ativo</p>
+            <p class="font-display text-base font-bold text-indigo-700 mt-1.5 truncate">
+              <%= temModeloProprio ? 'Arte Própria' : 'Modelo Padrão' %>
+            </p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Clique para personalizar →</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="award" class="w-5 h-5"></i>
+          </div>
+        </button>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ABA 1: BATIZANDOS & EMISSÃO -->
+      <!-- =================================================================== -->
+      <div id="abaLista" class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Formulário Novo Batizando -->
+        <form action="/batismos" method="POST" class="ic-card p-6 xl:col-span-4 space-y-4 self-start">
+          <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Cadastrar Batizando</h3>
+              <p class="text-xs text-slate-500">Os dados preenchem o certificado automaticamente</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="nome" class="ic-label">Nome completo <span class="text-blue-600">*</span></label>
+            <input type="text" name="nome" id="nome" required placeholder="Nome como aparecerá no certificado" class="ic-input" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="data_batismo" class="ic-label">Data do batismo <span class="text-blue-600">*</span></label>
+              <input type="date" name="data_batismo" id="data_batismo" required class="ic-input" />
+            </div>
+
+            <div>
+              <label for="status" class="ic-label">Status</label>
+              <select name="status" id="status" class="ic-select">
+                <option value="agendado">Agendado</option>
+                <option value="realizado">Realizado</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="local_batismo" class="ic-label">Local do batismo</label>
+            <input type="text" name="local_batismo" id="local_batismo" value="<%= localDefault %>" placeholder="Ex.: Templo Principal, Chácara..." class="ic-input" />
+          </div>
+
+          <div>
+            <label for="pastor_oficiante" class="ic-label">Pastor / Ministro oficiante</label>
+            <input type="text" name="pastor_oficiante" id="pastor_oficiante" value="<%= pastorDefault %>" placeholder="Nome para assinatura no certificado" class="ic-input" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="telefone" class="ic-label">WhatsApp / Telefone</label>
+              <input type="text" name="telefone" id="telefone" placeholder="(51) 99999-9999" class="ic-input" />
+            </div>
+
+            <div>
+              <label for="email" class="ic-label">E-mail (para envio do PDF)</label>
+              <input type="email" name="email" id="email" placeholder="nome@email.com" class="ic-input" />
+            </div>
+          </div>
+
+          <div>
+            <label for="observacoes" class="ic-label">Observações</label>
+            <textarea name="observacoes" id="observacoes" rows="2" placeholder="Turma de discipulado, tamanho de camiseta..." class="ic-textarea"></textarea>
+          </div>
+
+          <button type="submit" class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 inline-flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Salvar Batizando</span>
+          </button>
+        </form>
+
+        <!-- Lista de Batizandos -->
+        <div class="xl:col-span-8 space-y-4">
+          <div class="ic-card p-4 flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="buscaBatismo" type="text" placeholder="Buscar batizando por nome ou e-mail..." oninput="filtrarBatismos()" class="ic-input pl-10" />
+            </div>
+            <select id="filtroStatusBatismo" onchange="filtrarBatismos()" class="ic-select sm:w-44">
+              <option value="">Todos os status</option>
+              <option value="agendado">Agendados</option>
+              <option value="realizado">Realizados</option>
+              <option value="cancelado">Cancelados</option>
+            </select>
+          </div>
+
+          <div class="ic-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="font-display text-base font-bold text-slate-900">Batizandos Registrados</h3>
+              <span class="text-xs font-medium text-slate-500"><span id="contadorBatismos"><%= lista.length %></span> registro(s)</span>
+            </div>
+
+            <% if (lista.length === 0) { %>
+              <div class="p-12 text-center text-slate-400">
+                <i data-lucide="droplets" class="w-8 h-8 mx-auto mb-2 opacity-60"></i>
+                <p class="text-sm font-medium text-slate-600">Nenhum batizando cadastrado ainda.</p>
+                <p class="text-xs text-slate-500 mt-1">Cadastre ao lado para gerar, imprimir ou enviar o certificado em PDF.</p>
+              </div>
+            <% } else { %>
+              <div class="divide-y divide-slate-100">
+                <% lista.forEach(b => {
+                  const db = b.data_batismo ? new Date(b.data_batismo) : null;
+                  const dataFmt = db && !isNaN(db.getTime()) ? db.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—';
+                  const dataIso = db && !isNaN(db.getTime()) ? db.toISOString().split('T')[0] : '';
+                  const st = b.status || 'agendado';
+                  const stBadge = st === 'realizado'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : (st === 'cancelado' ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-700');
+                  const stLabel = st === 'realizado' ? 'Realizado' : (st === 'cancelado' ? 'Cancelado' : 'Agendado');
+                  const foneLimpo = (b.telefone || '').replace(/\D/g, '');
+                  const msgWpp = `Olá ${b.nome}! Parabéns pela decisão do batismo em ${dataFmt}${b.local_batismo ? ' (' + b.local_batismo + ')' : ''}! Seu Certificado de Batismo já está preparado em nossa igreja.`;
+                %>
+                  <article
+                    class="batismo-row p-5 space-y-3.5 hover:bg-slate-50/70 transition"
+                    data-busca="<%= ((b.nome || '') + ' ' + (b.email || '')).toLowerCase() %>"
+                    data-status="<%= st %>"
+                  >
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h4 class="font-display text-base font-bold text-slate-900"><%= b.nome %></h4>
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold <%= stBadge %>"><%= stLabel %></span>
+                        </div>
+                        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                          <span class="inline-flex items-center gap-1 font-medium text-slate-700">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i>
+                            <%= dataFmt %>
+                          </span>
+                          <% if (b.local_batismo) { %>
+                            <span class="inline-flex items-center gap-1">
+                              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                              <%= b.local_batismo %>
+                            </span>
+                          <% } %>
+                          <% if (b.pastor_oficiante) { %><span>Pastor: <%= b.pastor_oficiante %></span><% } %>
+                          <% if (b.email) { %><span><%= b.email %></span><% } %>
+                          <% if (b.telefone) { %><span><%= b.telefone %></span><% } %>
+                        </div>
+                      </div>
+
+                      <div class="inline-flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onclick='abrirModalEditar(<%- JSON.stringify({ ...b, data_iso: dataIso }) %>)'
+                          class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                          title="Editar"
+                        >
+                          <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <form action="/batismos/<%= b.id %>/excluir" method="POST" onsubmit="return confirm('Excluir este registro de batismo?');" class="inline">
+                          <button type="submit" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
+                        </form>
+                      </div>
+                    </div>
+
+                    <!-- Ações do Certificado -->
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                      <a href="/batismos/<%= b.id %>/certificado" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>Visualizar / Imprimir</span>
+                      </a>
+
+                      <a href="/batismos/<%= b.id %>/pdf?download=1" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                        <span>Baixar PDF</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        onclick='abrirModalEmail(<%= b.id %>, <%- JSON.stringify(b.nome || "") %>, <%- JSON.stringify(b.email || "") %>)'
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                      >
+                        <i data-lucide="mail" class="w-3.5 h-3.5 text-blue-600"></i>
+                        <span>Enviar PDF por E-mail</span>
+                      </button>
+
+                      <% if (foneLimpo) { %>
+                        <a
+                          href="https://wa.me/<%= foneLimpo.length <= 11 ? '55' + foneLimpo : foneLimpo %>?text=<%= encodeURIComponent(msgWpp) %>"
+                          target="_blank"
+                          rel="noopener"
+                          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition"
+                        >
+                          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                          <span>WhatsApp</span>
+                        </a>
+                      <% } %>
+                    </div>
+                  </article>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- ABA 2: MODELO DE CERTIFICADO (UPLOAD PRÓPRIO + PERSONALIZAÇÃO) -->
+      <!-- =================================================================== -->
+      <div id="abaModelo" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <form action="/batismos/modelo" method="POST" enctype="multipart/form-data" class="ic-card p-6 sm:p-8 xl:col-span-7 space-y-5">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="award" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Personalizar Modelo de Certificado</h3>
+              <p class="text-xs text-slate-500">Use o modelo padrão do sistema ou faça upload da arte própria da sua igreja (ex.: criada no Canva).</p>
+            </div>
+          </div>
+
+          <!-- Upload do Modelo Próprio -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <label class="ic-label mb-0">Upload de Modelo Próprio da Igreja (PNG ou JPG · A4 Paisagem 297×210mm)</label>
+            <input type="file" name="modelo_imagem" accept=".png,.jpg,.jpeg" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+            <% if (temModeloProprio) { %>
+              <div class="flex items-center justify-between gap-2 pt-1 text-xs">
+                <span class="text-emerald-700 font-semibold truncate">Arte ativa: <%= ig.certificado_modelo_nome || 'Modelo personalizado' %></span>
+                <label class="inline-flex items-center gap-1.5 text-rose-600 font-medium cursor-pointer shrink-0">
+                  <input type="checkbox" name="remover_modelo" value="1" class="accent-rose-600" />
+                  <span>Voltar ao modelo padrão</span>
+                </label>
+              </div>
+            <% } %>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="certificado_cor_texto" class="ic-label">Cor do texto preenchido</label>
+              <div class="flex items-center gap-2.5">
+                <input id="certificado_cor_texto" type="color" name="certificado_cor_texto" value="<%= ig.certificado_cor_texto || '#0f172a' %>" class="h-[46px] w-14 rounded-xl border border-slate-300 bg-white p-1 cursor-pointer" />
+                <span class="text-xs text-slate-500">Escolha uma cor com bom contraste sobre o fundo do certificado.</span>
+              </div>
+            </div>
+
+            <div class="flex items-center">
+              <label class="flex items-start gap-2.5 p-3.5 rounded-xl border border-slate-200 bg-white cursor-pointer w-full">
+                <input type="checkbox" name="certificado_ocultar_cabecalho" value="1" <%= ig.certificado_ocultar_cabecalho ? 'checked' : '' %> class="mt-0.5 accent-blue-600 w-4 h-4" />
+                <div class="leading-tight">
+                  <span class="text-xs font-bold text-slate-800 block">Ocultar título padrão</span>
+                  <span class="text-[11px] text-slate-500">Marque se a arte enviada já contém o título "Certificado de Batismo".</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="certificado_texto" class="ic-label mb-0">Texto do certificado</label>
+              <span class="text-[11px] text-slate-400">Tags: <code class="text-blue-600">{nome}</code> <code class="text-blue-600">{data}</code> <code class="text-blue-600">{local}</code> <code class="text-blue-600">{igreja}</code></span>
+            </div>
+            <textarea id="certificado_texto" name="certificado_texto" rows="4" class="ic-textarea"><%= ig.certificado_texto || textoPadrao %></textarea>
+          </div>
+
+          <div>
+            <label for="certificado_versiculo" class="ic-label">Versículo bíblico</label>
+            <textarea id="certificado_versiculo" name="certificado_versiculo" rows="2" class="ic-textarea"><%= ig.certificado_versiculo || versiculoPadrao %></textarea>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex justify-end">
+            <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Salvar Modelo de Certificado</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Pré-visualização do Modelo Atual -->
+        <div class="ic-card p-6 xl:col-span-5 space-y-4 self-start">
+          <div>
+            <h3 class="font-display text-base font-bold text-slate-900">Pré-visualização do Fundo</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Proporção A4 Paisagem usada na impressão e no PDF.</p>
+          </div>
+
+          <% if (temModeloProprio) { %>
+            <div class="rounded-xl overflow-hidden border border-slate-200 shadow-sm aspect-[297/210] bg-slate-100 relative">
+              <img src="<%= ig.certificado_modelo_url %>" alt="Modelo próprio da igreja" class="w-full h-full object-cover" />
+              <div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none" style="color: <%= ig.certificado_cor_texto || '#0f172a' %>;">
+                <% if (!ig.certificado_ocultar_cabecalho) { %>
+                  <p class="text-[10px] font-bold uppercase tracking-widest opacity-80"><%= ig.nome_igreja || 'Sua Igreja' %></p>
+                  <p class="font-serif text-lg font-bold">Certificado de Batismo</p>
+                <% } %>
+                <p class="font-serif italic font-bold text-base mt-2">Nome do Batizando</p>
+                <p class="text-[9px] mt-1 max-w-[80%] opacity-80">Texto preenchido automaticamente com data e local</p>
+              </div>
+            </div>
+          <% } else { %>
+            <div class="rounded-xl border-2 border-blue-800 p-3 bg-[#fafbfd] aspect-[297/210] flex flex-col justify-between text-center shadow-sm">
+              <div class="border border-blue-200 flex-1 p-4 flex flex-col items-center justify-between">
+                <div>
+                  <p class="text-[9px] font-bold uppercase tracking-[0.2em] text-blue-600"><%= ig.nome_igreja || 'Sua Igreja' %></p>
+                  <p class="font-serif text-xl font-bold text-slate-900 mt-1">Certificado de Batismo</p>
+                  <div class="w-16 h-0.5 bg-blue-600 mx-auto mt-1.5"></div>
+                </div>
+                <div>
+                  <p class="text-[9px] text-slate-500">Certificamos com alegria que</p>
+                  <p class="font-serif italic font-bold text-lg text-blue-700 mt-0.5">Nome do Batizando</p>
+                  <p class="text-[8.5px] text-slate-600 mt-1 max-w-[260px] mx-auto leading-relaxed">
+                    Em obediência à Palavra de Deus, desceu às águas do batismo em nome do Pai, do Filho e do Espírito Santo...
+                  </p>
+                </div>
+                <div class="w-full flex justify-around pt-2 text-[8px] text-slate-500">
+                  <div class="border-t border-slate-300 pt-1 px-4">Local e Data</div>
+                  <div class="border-t border-slate-300 pt-1 px-4"><%= pastorDefault || 'Pastor Oficiante' %></div>
+                </div>
+              </div>
+            </div>
+          <% } %>
+
+          <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-blue-900 space-y-1">
+            <p class="font-semibold">Dica para arte própria (Canva / Photoshop):</p>
+            <p class="text-blue-800/80">Exporte sua arte em <strong>PNG ou JPG</strong> no formato <strong>A4 Paisagem (297 × 210 mm)</strong> deixando a região central limpa para o preenchimento automático do nome, texto e assinatura.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL ENVIAR PDF POR E-MAIL -->
+  <div id="modalEmail" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) fecharModalEmail()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-display text-base font-bold text-slate-900">Enviar Certificado em PDF por E-mail</h3>
+        <button type="button" onclick="fecharModalEmail()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="formEmailCert" method="POST" class="p-6 space-y-4">
+        <p class="text-sm text-slate-600">
+          O certificado de <strong id="emailNomeBatizando" class="text-slate-900"></strong> será gerado em PDF e enviado como anexo.
+        </p>
+        <div>
+          <label for="emailDestinoInput" class="ic-label">E-mail de destino <span class="text-blue-600">*</span></label>
+          <input id="emailDestinoInput" type="email" name="email_destino" required placeholder="batizando@email.com" class="ic-input" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="fecharModalEmail()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 cursor-pointer">Cancelar</button>
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Enviar PDF</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR BATIZANDO -->
+  <div id="modalEditar" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) fecharModalEditar()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-display text-base font-bold text-slate-900">Editar Batizando</h3>
+        <button type="button" onclick="fecharModalEditar()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="formEditarBatismo" method="POST" class="p-6 space-y-4">
+        <div>
+          <label class="ic-label">Nome completo</label>
+          <input type="text" name="nome" id="ed_nome" required class="ic-input" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="ic-label">Data do batismo</label>
+            <input type="date" name="data_batismo" id="ed_data" required class="ic-input" />
+          </div>
+          <div>
+            <label class="ic-label">Status</label>
+            <select name="status" id="ed_status" class="ic-select">
+              <option value="agendado">Agendado</option>
+              <option value="realizado">Realizado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="ic-label">Local</label>
+            <input type="text" name="local_batismo" id="ed_local" class="ic-input" />
+          </div>
+          <div>
+            <label class="ic-label">Pastor oficiante</label>
+            <input type="text" name="pastor_oficiante" id="ed_pastor" class="ic-input" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="ic-label">Telefone</label>
+            <input type="text" name="telefone" id="ed_telefone" class="ic-input" />
+          </div>
+          <div>
+            <label class="ic-label">E-mail</label>
+            <input type="email" name="email" id="ed_email" class="ic-input" />
+          </div>
+        </div>
+        <div>
+          <label class="ic-label">Observações</label>
+          <textarea name="observacoes" id="ed_obs" rows="2" class="ic-textarea"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="fecharModalEditar()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function trocarAba(aba) {
+      const listaEl = document.getElementById('abaLista');
+      const modeloEl = document.getElementById('abaModelo');
+      const btnLista = document.getElementById('tabBtnLista');
+      const btnModelo = document.getElementById('tabBtnModelo');
+
+      if (aba === 'modelo') {
+        listaEl.classList.add('hidden');
+        modeloEl.classList.remove('hidden');
+        btnModelo.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-sm transition cursor-pointer';
+        btnLista.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      } else {
+        modeloEl.classList.add('hidden');
+        listaEl.classList.remove('hidden');
+        btnLista.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-sm transition cursor-pointer';
+        btnModelo.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      }
+    }
+
+    function filtrarBatismos() {
+      const q = (document.getElementById('buscaBatismo')?.value || '').trim().toLowerCase();
+      const st = (document.getElementById('filtroStatusBatismo')?.value || '').toLowerCase();
+      let vis = 0;
+      document.querySelectorAll('.batismo-row').forEach(r => {
+        const okQ = !q || r.dataset.busca.includes(q);
+        const okS = !st || r.dataset.status === st;
+        r.classList.toggle('hidden', !(okQ && okS));
+        if (okQ && okS) vis++;
+      });
+      const cnt = document.getElementById('contadorBatismos');
+      if (cnt) cnt.textContent = vis;
+    }
+
+    function abrirModalEmail(id, nome, email) {
+      document.getElementById('formEmailCert').action = `/batismos/${id}/enviar-email`;
+      document.getElementById('emailNomeBatizando').textContent = nome;
+      document.getElementById('emailDestinoInput').value = email || '';
+      const m = document.getElementById('modalEmail');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function fecharModalEmail() {
+      const m = document.getElementById('modalEmail');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function abrirModalEditar(b) {
+      document.getElementById('formEditarBatismo').action = `/batismos/${b.id}/editar`;
+      document.getElementById('ed_nome').value = b.nome || '';
+      document.getElementById('ed_data').value = b.data_iso || '';
+      document.getElementById('ed_status').value = b.status || 'agendado';
+      document.getElementById('ed_local').value = b.local_batismo || '';
+      document.getElementById('ed_pastor').value = b.pastor_oficiante || '';
+      document.getElementById('ed_telefone').value = b.telefone || '';
+      document.getElementById('ed_email').value = b.email || '';
+      document.getElementById('ed_obs').value = b.observacoes || '';
+      const m = document.getElementById('modalEditar');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function fecharModalEditar() {
+      const m = document.getElementById('modalEditar');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+  </script>
+
+<%- include('partials/footer_modern') %>

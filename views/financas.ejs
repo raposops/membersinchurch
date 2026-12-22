@@ -1,0 +1,222 @@
+<%- include('partials/head_modern', { pageTitle: 'Financeiro' }) %>
+<%
+  const formatBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const lista = Array.isArray(lancamentos) ? lancamentos : [];
+  const saldoNum = Number(saldoAtual || 0);
+  const entradasNum = Number(totalEntradas || 0);
+  const saidasNum = Number(totalSaidas || 0);
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'financas' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Financeiro' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Page Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Controle Financeiro</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Gerencie entradas, saídas, dízimos e ofertas da congregação.</p>
+        </div>
+        <a href="/financas/exportar/pdf" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition self-start sm:self-auto">
+          <i data-lucide="file-down" class="w-4 h-4 text-rose-500"></i>
+          <span>Exportar Relatório PDF</span>
+        </a>
+      </div>
+
+      <!-- KPI Summary -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="ic-card p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saldo Atual</p>
+              <p class="font-display text-2xl sm:text-3xl font-extrabold mt-2 <%= saldoNum >= 0 ? 'text-slate-900' : 'text-rose-600' %>">
+                <%= formatBRL(saldoNum) %>
+              </p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <p class="mt-3 text-xs text-slate-500">Resultado líquido no período exibido</p>
+        </div>
+
+        <div class="ic-card p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total de Entradas</p>
+              <p class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-2">
+                <%= formatBRL(entradasNum) %>
+              </p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <p class="mt-3 text-xs text-slate-500">Dízimos, ofertas e doações registradas</p>
+        </div>
+
+        <div class="ic-card p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total de Saídas</p>
+              <p class="font-display text-2xl sm:text-3xl font-extrabold text-rose-600 mt-2">
+                <%= formatBRL(saidasNum) %>
+              </p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <p class="mt-3 text-xs text-slate-500">Despesas e contas pagas no período</p>
+        </div>
+      </section>
+
+      <!-- Form + Filter Layout -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Novo Lançamento -->
+        <form action="/financas/lancamento" method="POST" class="ic-card p-6 xl:col-span-5 space-y-4">
+          <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Novo Lançamento</h3>
+              <p class="text-xs text-slate-500">Registre uma entrada ou saída financeira</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="tipo" class="ic-label">Tipo</label>
+              <select id="tipo" name="tipo" required class="ic-select">
+                <option value="Entrada">Entrada</option>
+                <option value="Saída">Saída</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="categoria" class="ic-label">Categoria</label>
+              <select id="categoria" name="categoria" required class="ic-select">
+                <option value="Dízimo">Dízimo</option>
+                <option value="Oferta">Oferta</option>
+                <option value="Doação">Doação</option>
+                <option value="Conta">Conta</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="forma_pagamento" class="ic-label">Meio de pagamento</label>
+              <select id="forma_pagamento" name="forma_pagamento" required class="ic-select">
+                <option value="dinheiro">Dinheiro</option>
+                <option value="pix">Pix</option>
+                <option value="transferencia">Transferência</option>
+                <option value="cartao">Cartão</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="valor" class="ic-label">Valor (R$)</label>
+              <input id="valor" type="number" step="0.01" min="0" name="valor" placeholder="0,00" required class="ic-input" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="data" class="ic-label">Data</label>
+              <input id="data" type="date" name="data" required class="ic-input" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="descricao" class="ic-label">Descrição / Observação</label>
+              <textarea id="descricao" name="descricao" rows="2" placeholder="Opcional..." class="ic-textarea"></textarea>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 inline-flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Adicionar Lançamento</span>
+          </button>
+        </form>
+
+        <!-- Histórico e Filtro -->
+        <div class="xl:col-span-7 space-y-4">
+          <form action="/financas" method="GET" class="ic-card p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+            <div class="flex-1">
+              <label for="dataInicio" class="ic-label">Data início</label>
+              <input id="dataInicio" type="date" name="dataInicio" required class="ic-input" />
+            </div>
+            <div class="flex-1">
+              <label for="dataFim" class="ic-label">Data fim</label>
+              <input id="dataFim" type="date" name="dataFim" required class="ic-input" />
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="submit" class="h-[46px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="filter" class="w-4 h-4"></i>
+                <span>Filtrar</span>
+              </button>
+              <a href="/financas" class="h-[46px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium inline-flex items-center transition" title="Limpar filtro">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              </a>
+            </div>
+          </form>
+
+          <div class="ic-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="font-display text-base font-bold text-slate-900">Lançamentos Recentes</h3>
+              <span class="text-xs font-medium text-slate-500"><%= lista.length %> registro(s)</span>
+            </div>
+
+            <% if (lista.length === 0) { %>
+              <div class="p-10 text-center text-slate-400">
+                <i data-lucide="receipt" class="w-8 h-8 mx-auto mb-2 opacity-60"></i>
+                <p class="text-sm font-medium text-slate-600">Nenhum lançamento encontrado neste período.</p>
+              </div>
+            <% } else { %>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                    <tr>
+                      <th class="px-5 py-3">Data</th>
+                      <th class="px-4 py-3">Tipo</th>
+                      <th class="px-4 py-3">Categoria</th>
+                      <th class="px-4 py-3">Meio</th>
+                      <th class="px-4 py-3 text-right">Valor</th>
+                      <th class="px-5 py-3">Observação</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <% lista.forEach(l => {
+                      const d = new Date(l.data);
+                      const dataFmt = !isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—';
+                      const isEntrada = String(l.tipo || '').toLowerCase() === 'entrada';
+                    %>
+                      <tr class="hover:bg-slate-50/70 transition">
+                        <td class="px-5 py-3.5 whitespace-nowrap text-slate-600 font-medium"><%= dataFmt %></td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold <%= isEntrada ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' %>">
+                            <%= l.tipo %>
+                          </span>
+                        </td>
+                        <td class="px-4 py-3.5 capitalize text-slate-700"><%= l.categoria || '—' %></td>
+                        <td class="px-4 py-3.5 capitalize text-slate-500"><%= l.forma_pagamento || '—' %></td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-right font-semibold <%= isEntrada ? 'text-emerald-600' : 'text-rose-600' %>">
+                          <%= isEntrada ? '+' : '-' %> <%= formatBRL(l.valor) %>
+                        </td>
+                        <td class="px-5 py-3.5 text-slate-500 max-w-[200px] truncate" title="<%= l.descricao || '' %>">
+                          <%= l.descricao || '—' %>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<%- include('partials/footer_modern') %>

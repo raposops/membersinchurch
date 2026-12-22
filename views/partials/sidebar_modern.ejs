@@ -1,0 +1,199 @@
+<%
+  const page = typeof activePage !== 'undefined' ? activePage : '';
+  const adminLogado = typeof isAdmin !== 'undefined' && isAdmin;
+  const podeGerenciar = typeof podeGerenciarMembros !== 'undefined'
+    ? podeGerenciarMembros
+    : (adminLogado || cargoUsuario === 'tesouraria' || cargoUsuario === 'pastores');
+  const churchLabel = typeof nomeIgreja !== 'undefined' && nomeIgreja ? nomeIgreja : 'Sua Igreja';
+  const churchTipo = typeof igrejaTipo !== 'undefined' && igrejaTipo ? igrejaTipo : null;
+  const churchLogo = typeof igrejaLogo !== 'undefined' && igrejaLogo ? igrejaLogo : null;
+%>
+
+<!-- Mobile backdrop -->
+<div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-40 hidden lg:hidden" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-white border-r border-slate-200/90 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+  <!-- Brand Header -->
+  <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100 shrink-0">
+    <a href="/dashboard" class="focus:outline-none">
+      <%- include('brand_logo', { isCompact: true, withTagline: false }) %>
+    </a>
+    <button type="button" onclick="closeSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Fechar menu">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+  </div>
+
+  <!-- Church context pill (clickable for Admin to edit church settings) -->
+  <div class="px-4 pt-4 pb-2 shrink-0">
+    <% if (adminLogado) { %>
+      <a
+        href="/igreja/configuracoes"
+        title="Clique para editar os dados da igreja"
+        class="group flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border transition <%= page === 'igreja' ? 'bg-blue-50 border-blue-300 shadow-xs' : 'bg-slate-50 border-slate-200/80 hover:bg-blue-50/60 hover:border-blue-300/80' %>"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <% if (churchLogo) { %>
+            <img src="<%= churchLogo %>" alt="<%= churchLabel %>" class="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0" />
+          <% } else { %>
+            <div class="w-8 h-8 rounded-lg bg-blue-600/10 text-blue-700 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
+              <i data-lucide="church" class="w-4 h-4"></i>
+            </div>
+          <% } %>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider leading-tight">Igreja</p>
+              <% if (churchTipo) { %>
+                <span class="px-1.5 py-[1px] rounded text-[9px] font-bold uppercase tracking-wide <%= churchTipo === 'filial' ? 'bg-indigo-100 text-indigo-700' : 'bg-blue-100 text-blue-700' %>">
+                  <%= churchTipo %>
+                </span>
+              <% } %>
+            </div>
+            <p class="text-xs font-semibold text-slate-800 group-hover:text-blue-700 truncate transition"><%= churchLabel %></p>
+          </div>
+        </div>
+        <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 shrink-0 transition"></i>
+      </a>
+    <% } else { %>
+      <div class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+        <% if (churchLogo) { %>
+          <img src="<%= churchLogo %>" alt="<%= churchLabel %>" class="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0" />
+        <% } else { %>
+          <div class="w-8 h-8 rounded-lg bg-blue-600/10 text-blue-700 flex items-center justify-center shrink-0">
+            <i data-lucide="church" class="w-4 h-4"></i>
+          </div>
+        <% } %>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider leading-tight">Igreja</p>
+            <% if (churchTipo) { %>
+              <span class="px-1.5 py-[1px] rounded text-[9px] font-bold uppercase tracking-wide <%= churchTipo === 'filial' ? 'bg-indigo-100 text-indigo-700' : 'bg-blue-100 text-blue-700' %>">
+                <%= churchTipo %>
+              </span>
+            <% } %>
+          </div>
+          <p class="text-xs font-semibold text-slate-800 truncate"><%= churchLabel %></p>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+    <div>
+      <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Visão Geral</p>
+      <div class="space-y-0.5">
+        <a href="/dashboard" class="ic-nav-link <%= page === 'dashboard' ? 'is-active' : '' %>">
+          <i data-lucide="layout-dashboard" class="w-[18px] h-[18px] shrink-0"></i>
+          <span>Dashboard</span>
+        </a>
+      </div>
+    </div>
+
+    <div>
+      <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pessoas</p>
+      <div class="space-y-0.5">
+        <a href="/lista_membros" class="ic-nav-link <%= page === 'membros' ? 'is-active' : '' %>">
+          <i data-lucide="users" class="w-[18px] h-[18px] shrink-0"></i>
+          <span>Membros</span>
+        </a>
+        <% if (podeGerenciar) { %>
+          <a href="/cadastro_membros" class="ic-nav-link <%= page === 'cadastro_membros' ? 'is-active' : '' %>">
+            <i data-lucide="user-plus" class="w-[18px] h-[18px] shrink-0"></i>
+            <span>Cadastrar Membro</span>
+          </a>
+        <% } %>
+        <a href="/visitantes" class="ic-nav-link <%= page === 'visitantes' ? 'is-active' : '' %>">
+          <i data-lucide="heart-handshake" class="w-[18px] h-[18px] shrink-0"></i>
+          <span>Visitantes</span>
+        </a>
+        <a href="/aniversariantes" class="ic-nav-link <%= page === 'aniversariantes' ? 'is-active' : '' %>">
+          <i data-lucide="cake" class="w-[18px] h-[18px] shrink-0"></i>
+          <span>Aniversariantes</span>
+        </a>
+        <a href="/batismos" class="ic-nav-link <%= page === 'batismos' ? 'is-active' : '' %>">
+          <i data-lucide="droplets" class="w-[18px] h-[18px] shrink-0"></i>
+          <span>Batismos</span>
+        </a>
+      </div>
+    </div>
+
+    <div>
+      <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ministérios & Rotina</p>
+      <div class="space-y-0.5">
+        <a href="/ministerios" class="ic-nav-link <%= page === 'ministerios' ? 'is-active' : '' %>">
+          <i data-lucide="layers" class="w-[18px] h-[18px] shrink-0"></i>
+          <span>Ministérios</span>
+        </a>
+        <a href="/grupos" class="ic-nav-link <%= page === 'grupos' ? 'is-active' : '' %>">
+          <i data-lucide="home" class="w-[18px] h-[18px] shrink-0"></i>
+          <span>Grupos Caseiros</span>
+        </a>
+        <% if (typeof podeAcessarLouvor !== 'undefined' ? podeAcessarLouvor : adminLogado) { %>
+          <a href="/louvor" class="ic-nav-link <%= page === 'louvor' ? 'is-active' : '' %>">
+            <i data-lucide="music" class="w-[18px] h-[18px] shrink-0"></i>
+            <span>Louvor</span>
+          </a>
+        <% } %>
+        <% if (typeof podeAcessarJovens !== 'undefined' ? podeAcessarJovens : adminLogado) { %>
+          <a href="/jovens" class="ic-nav-link <%= page === 'jovens' ? 'is-active' : '' %>">
+            <i data-lucide="flame" class="w-[18px] h-[18px] shrink-0"></i>
+            <span>Jovens</span>
+          </a>
+        <% } %>
+        <% if (typeof podeAcessarAgendaAvisos !== 'undefined' ? podeAcessarAgendaAvisos : (adminLogado || cargoUsuario === 'secretaria' || cargoUsuario === 'diaconato')) { %>
+          <a href="/agenda" class="ic-nav-link <%= page === 'agenda' ? 'is-active' : '' %>">
+            <i data-lucide="calendar-days" class="w-[18px] h-[18px] shrink-0"></i>
+            <span>Agenda</span>
+          </a>
+          <a href="/avisos" class="ic-nav-link <%= page === 'avisos' ? 'is-active' : '' %>">
+            <i data-lucide="megaphone" class="w-[18px] h-[18px] shrink-0"></i>
+            <span>Avisos</span>
+          </a>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (podeGerenciar || (typeof podeAcessarFinancas !== 'undefined' && podeAcessarFinancas)) { %>
+      <div>
+        <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Administração</p>
+        <div class="space-y-0.5">
+          <% if (typeof podeAcessarFinancas !== 'undefined' ? podeAcessarFinancas : (adminLogado || cargoUsuario === 'tesouraria')) { %>
+            <a href="/financas" class="ic-nav-link <%= page === 'financas' ? 'is-active' : '' %>">
+              <i data-lucide="wallet" class="w-[18px] h-[18px] shrink-0"></i>
+              <span>Financeiro</span>
+            </a>
+          <% } %>
+          <% if (podeGerenciar) { %>
+            <a href="/cadastro" class="ic-nav-link <%= page === 'usuarios' ? 'is-active' : '' %>">
+              <i data-lucide="shield-check" class="w-[18px] h-[18px] shrink-0"></i>
+              <span>Usuários</span>
+            </a>
+            <% if (adminLogado) { %>
+              <a href="/assinatura" class="ic-nav-link <%= page === 'assinatura' ? 'is-active' : '' %>">
+                <i data-lucide="credit-card" class="w-[18px] h-[18px] shrink-0"></i>
+                <span>Assinatura</span>
+              </a>
+            <% } %>
+            <a href="/exportar/csv" class="ic-nav-link">
+              <i data-lucide="file-spreadsheet" class="w-[18px] h-[18px] shrink-0"></i>
+              <span>Exportar CSV</span>
+            </a>
+            <a href="/exportar/pdf" class="ic-nav-link">
+              <i data-lucide="file-text" class="w-[18px] h-[18px] shrink-0"></i>
+              <span>Exportar PDF</span>
+            </a>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </nav>
+
+  <!-- Sidebar Footer -->
+  <div class="p-3 border-t border-slate-100 shrink-0">
+    <a href="/logout" class="ic-nav-link text-rose-600 hover:bg-rose-50 hover:text-rose-700">
+      <i data-lucide="log-out" class="w-[18px] h-[18px] shrink-0"></i>
+      <span>Sair da conta</span>
+    </a>
+  </div>
+</aside>

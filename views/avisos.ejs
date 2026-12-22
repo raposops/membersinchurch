@@ -1,0 +1,540 @@
+<%- include('partials/head_modern', { pageTitle: 'Avisos & Comunicados' }) %>
+<%
+  const lista = Array.isArray(avisos) ? avisos : [];
+  const cats = typeof CATEGORIAS_AVISO !== 'undefined' ? CATEGORIAS_AVISO : [];
+  const publicos = typeof PUBLICOS_AVISO !== 'undefined' ? PUBLICOS_AVISO : ['Toda a Igreja'];
+  const catMap = {};
+  cats.forEach(c => { catMap[c.key] = c; });
+  const getCat = (k) => catMap[k] || cats[0] || { key: 'comunicado', label: 'Comunicado', short: 'Púlpito', dot: '#2563EB', badge: 'bg-blue-50 text-blue-700', border: 'border-blue-200/80' };
+
+  const ativos = lista.filter(a => !a.concluido);
+  const concluidos = lista.filter(a => a.concluido);
+  const fixados = ativos.filter(a => a.fixado);
+  const oracoes = ativos.filter(a => a.categoria === 'oracao');
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'avisos' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Avisos & Comunicados' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Header -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Central de Avisos & Comunicados</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Organize comunicados do púlpito, pedidos de oração e envie o boletim da igreja pelo WhatsApp.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <% if (ativos.length > 0) { %>
+            <button type="button" onclick="abrirModoPulpito()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+              <i data-lucide="presentation" class="w-4 h-4"></i>
+              <span>Modo Púlpito</span>
+            </button>
+            <button type="button" onclick="enviarBoletimWhatsapp()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span>Boletim WhatsApp</span>
+            </button>
+          <% } %>
+          <button type="button" onclick="abrirModalNovoAviso()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Novo Aviso</span>
+          </button>
+        </div>
+      </div>
+
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <!-- KPIs -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="ic-card p-4 sm:p-5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avisos Ativos</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1"><%= ativos.length %></p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="megaphone" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="ic-card p-4 sm:p-5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Fixados</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1"><%= fixados.length %></p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="pin" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="ic-card p-4 sm:p-5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pedidos de Oração</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1"><%= oracoes.length %></p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="heart" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="ic-card p-4 sm:p-5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Arquivados</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-slate-500 mt-1"><%= concluidos.length %></p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+            <i data-lucide="archive" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filtros: Status + Categorias + Busca -->
+      <section class="ic-card p-4 space-y-3.5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <!-- Abas de Status -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 self-start">
+            <button type="button" data-status-tab="ativos" onclick="selecionarStatus('ativos')" class="status-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-xs transition cursor-pointer">
+              Ativos (<%= ativos.length %>)
+            </button>
+            <button type="button" data-status-tab="arquivados" onclick="selecionarStatus('arquivados')" class="status-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              Arquivados (<%= concluidos.length %>)
+            </button>
+            <button type="button" data-status-tab="todos" onclick="selecionarStatus('todos')" class="status-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              Todos (<%= lista.length %>)
+            </button>
+          </div>
+
+          <!-- Busca -->
+          <div class="relative w-full md:w-72">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="buscaAviso" type="text" placeholder="Buscar aviso ou público..." oninput="aplicarFiltros()" class="ic-input pl-10 h-10 text-sm" />
+          </div>
+        </div>
+
+        <!-- Pílulas de Categoria -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+          <button type="button" data-cat-btn="all" onclick="selecionarCategoria('all')" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition cursor-pointer">
+            Todas categorias
+          </button>
+          <% cats.forEach(c => { %>
+            <button
+              type="button"
+              data-cat-btn="<%= c.key %>"
+              onclick="selecionarCategoria('<%= c.key %>')"
+              class="cat-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:border-slate-300 transition cursor-pointer"
+            >
+              <span class="w-2 h-2 rounded-full" style="background-color:<%= c.dot %>"></span>
+              <span><%= c.short %></span>
+            </button>
+          <% }) %>
+        </div>
+      </section>
+
+      <!-- Grid de Cards de Avisos -->
+      <% if (lista.length === 0) { %>
+        <div class="ic-card p-12 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="megaphone" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display text-base font-bold text-slate-900">Mural de avisos vazio</h3>
+          <p class="text-sm text-slate-500 mt-1">Publique comunicados do culto, pedidos de oração ou avisos para os ministérios.</p>
+          <button type="button" onclick="abrirModalNovoAviso()" class="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Publicar Primeiro Aviso</span>
+          </button>
+        </div>
+      <% } else { %>
+        <div id="gridAvisos" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <% lista.forEach(aviso => {
+            const cat = getCat(aviso.categoria);
+            const dv = aviso.data_validade ? new Date(aviso.data_validade) : null;
+            const validadeFmt = dv && !isNaN(dv.getTime()) ? dv.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : null;
+            const validadeIso = dv && !isNaN(dv.getTime()) ? dv.toISOString().split('T')[0] : '';
+            const isArquivado = Boolean(aviso.concluido);
+            const isPin = Boolean(aviso.fixado);
+          %>
+            <article
+              class="aviso-card ic-card p-5 flex flex-col justify-between transition <%= isArquivado ? 'opacity-65 bg-slate-50/70' : (isPin ? 'border-blue-300 ring-1 ring-blue-100' : 'hover:border-blue-300/80') %>"
+              data-status="<%= isArquivado ? 'arquivados' : 'ativos' %>"
+              data-categoria="<%= cat.key %>"
+              data-busca="<%= ((aviso.texto || '') + ' ' + (aviso.descricao || '') + ' ' + (aviso.publico_alvo || '')).toLowerCase() %>"
+            >
+              <div>
+                <!-- Topo do card -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold <%= cat.badge %>">
+                      <span class="w-1.5 h-1.5 rounded-full" style="background-color:<%= cat.dot %>"></span>
+                      <span><%= cat.label %></span>
+                    </span>
+                    <% if (isPin && !isArquivado) { %>
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
+                        <i data-lucide="pin" class="w-2.5 h-2.5"></i>
+                        <span>Fixado</span>
+                      </span>
+                    <% } %>
+                    <% if (isArquivado) { %>
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">
+                        Arquivado
+                      </span>
+                    <% } %>
+                  </div>
+
+                  <span class="text-[11px] font-medium text-slate-400">
+                    <%= aviso.publico_alvo || 'Toda a Igreja' %><%= validadeFmt ? ' · Até ' + validadeFmt : '' %>
+                  </span>
+                </div>
+
+                <!-- Conteúdo -->
+                <h3 class="font-display text-base font-bold <%= isArquivado ? 'line-through text-slate-500' : 'text-slate-900' %> leading-snug">
+                  <%= aviso.texto %>
+                </h3>
+                <% if (aviso.descricao) { %>
+                  <p class="mt-2 text-sm text-slate-600 leading-relaxed whitespace-pre-line"><%= aviso.descricao %></p>
+                <% } %>
+              </div>
+
+              <!-- Rodapé de Ações -->
+              <div class="mt-5 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <form action="/avisos/<%= aviso.id %>/toggle" method="POST" class="inline">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer <%= isArquivado ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700' %>">
+                      <i data-lucide="<%= isArquivado ? 'rotate-ccw' : 'check' %>" class="w-3.5 h-3.5"></i>
+                      <span><%= isArquivado ? 'Reativar' : 'Concluir' %></span>
+                    </button>
+                  </form>
+
+                  <button type="button" onclick="compartilharAvisoUnico(<%= aviso.id %>)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition cursor-pointer" title="Enviar este aviso no WhatsApp">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    <span>WhatsApp</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1">
+                  <form action="/avisos/<%= aviso.id %>/pin" method="POST" class="inline">
+                    <button type="submit" class="p-1.5 rounded-lg transition cursor-pointer <%= isPin ? 'text-blue-600 bg-blue-50 hover:bg-blue-100' : 'text-slate-400 hover:text-blue-600 hover:bg-blue-50' %>" title="<%= isPin ? 'Desafixar do topo' : 'Fixar no topo' %>">
+                      <i data-lucide="pin" class="w-4 h-4"></i>
+                    </button>
+                  </form>
+
+                  <button
+                    type="button"
+                    onclick='abrirModalEditarAviso(<%- JSON.stringify({ ...aviso, validade_iso: validadeIso }) %>)'
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                    title="Editar aviso"
+                  >
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+
+                  <form action="/avisos/<%= aviso.id %>/delete" method="POST" onsubmit="return confirm('Excluir este aviso permanentemente?');" class="inline">
+                    <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir aviso">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+
+        <div id="emptyFiltros" class="hidden ic-card p-10 text-center">
+          <i data-lucide="search-x" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+          <p class="text-sm font-semibold text-slate-700">Nenhum aviso encontrado neste filtro.</p>
+        </div>
+      <% } %>
+    </main>
+  </div>
+
+  <!-- MODAL CRIAR / EDITAR AVISO -->
+  <div id="modalAviso" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50" onclick="if (event.target === this) fecharModalAviso()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modalAvisoTitulo" class="font-display text-base font-bold text-slate-900">Novo Aviso</h3>
+        <button type="button" onclick="fecharModalAviso()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="formAviso" action="/avisos" method="POST" class="p-6 space-y-4">
+        <div>
+          <label for="av_texto" class="ic-label">Título do aviso <span class="text-blue-600">*</span></label>
+          <input id="av_texto" type="text" name="texto" required placeholder="Ex.: Inscrições abertas para o Batismo" class="ic-input" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="av_categoria" class="ic-label">Categoria</label>
+            <select id="av_categoria" name="categoria" class="ic-select">
+              <% cats.forEach(c => { %>
+                <option value="<%= c.key %>"><%= c.label %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div>
+            <label for="av_publico" class="ic-label">Público-alvo</label>
+            <select id="av_publico" name="publico_alvo" class="ic-select">
+              <% publicos.forEach(p => { %>
+                <option value="<%= p %>"><%= p %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="av_descricao" class="ic-label">Detalhes / Texto completo (opcional)</label>
+          <textarea id="av_descricao" name="descricao" rows="3" placeholder="Horário, local, como se inscrever ou detalhes para leitura no púlpito..." class="ic-textarea"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+          <div>
+            <label for="av_validade" class="ic-label">Válido até / Data (opcional)</label>
+            <input id="av_validade" type="date" name="data_validade" class="ic-input" />
+          </div>
+
+          <label class="flex items-center gap-2.5 h-[46px] px-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+            <input id="av_fixado" type="checkbox" name="fixado" value="1" class="accent-blue-600 w-4 h-4" />
+            <span class="text-xs font-semibold text-slate-700">Fixar no topo do mural</span>
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
+          <button type="button" onclick="fecharModalAviso()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 cursor-pointer">
+            Salvar Aviso
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- OVERLAY FULLSCREEN: MODO LEITURA NO PÚLPITO -->
+  <div id="overlayPulpito" class="fixed inset-0 z-50 hidden flex-col justify-between bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 text-white p-6 sm:p-10">
+    <!-- Top Bar Púlpito -->
+    <div class="max-w-4xl w-full mx-auto flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="px-3 py-1 rounded-full bg-white/10 text-blue-200 text-xs font-bold uppercase tracking-wider">Modo Púlpito</span>
+        <span id="pulpitoContador" class="text-xs sm:text-sm font-semibold text-slate-300">Aviso 1 de 1</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="ajustarFontePulpito(-2)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">A−</button>
+        <button type="button" onclick="ajustarFontePulpito(2)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">A+</button>
+        <button type="button" onclick="fecharModoPulpito()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+          <span>Sair</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Conteúdo Central -->
+    <div class="max-w-4xl w-full mx-auto my-auto py-8 space-y-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="pulpitoBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/25 text-blue-200">Comunicado</span>
+        <span id="pulpitoPublico" class="text-xs text-slate-400 font-medium"></span>
+      </div>
+      <h2 id="pulpitoTitulo" class="font-display font-extrabold leading-tight text-3xl sm:text-5xl"></h2>
+      <p id="pulpitoDescricao" class="text-slate-200 leading-relaxed whitespace-pre-line text-lg sm:text-2xl"></p>
+    </div>
+
+    <!-- Controles Inferiores -->
+    <div class="max-w-4xl w-full mx-auto flex items-center justify-between gap-4 pt-4 border-t border-white/10">
+      <button type="button" id="btnPulpitoAnt" onclick="navegarPulpito(-1)" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30 text-sm font-semibold cursor-pointer transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Anterior</span>
+      </button>
+      <span class="hidden sm:inline text-xs text-slate-400">Use as setas ← / → do teclado ou toque nos botões</span>
+      <button type="button" id="btnPulpitoProx" onclick="navegarPulpito(1)" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-30 text-sm font-semibold cursor-pointer transition">
+        <span>Próximo</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const avisosData = <%- JSON.stringify(lista) %>;
+    const categoriasMeta = <%- JSON.stringify(cats) %>;
+    const nomeIgrejaAtual = <%- JSON.stringify(typeof nomeIgreja !== 'undefined' && nomeIgreja ? nomeIgreja : 'Nossa Igreja') %>;
+
+    let statusAtivo = 'ativos';
+    let categoriaAtiva = 'all';
+
+    function catLabel(key) {
+      const c = categoriasMeta.find(x => x.key === key);
+      return c ? c.label : 'Comunicado';
+    }
+
+    function selecionarStatus(st) {
+      statusAtivo = st;
+      document.querySelectorAll('.status-tab').forEach(b => {
+        const active = b.dataset.statusTab === st;
+        b.className = active
+          ? 'status-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-xs transition cursor-pointer'
+          : 'status-tab px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      });
+      aplicarFiltros();
+    }
+
+    function selecionarCategoria(cat) {
+      categoriaAtiva = cat;
+      document.querySelectorAll('.cat-pill').forEach(b => {
+        const active = b.dataset.catBtn === cat;
+        b.className = active
+          ? 'cat-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition cursor-pointer'
+          : 'cat-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:border-slate-300 transition cursor-pointer';
+      });
+      aplicarFiltros();
+    }
+
+    function aplicarFiltros() {
+      const q = (document.getElementById('buscaAviso')?.value || '').trim().toLowerCase();
+      let vis = 0;
+      document.querySelectorAll('.aviso-card').forEach(card => {
+        const okSt = statusAtivo === 'todos' || card.dataset.status === statusAtivo;
+        const okCat = categoriaAtiva === 'all' || card.dataset.categoria === categoriaAtiva;
+        const okQ = !q || card.dataset.busca.includes(q);
+        const show = okSt && okCat && okQ;
+        card.classList.toggle('hidden', !show);
+        if (show) vis++;
+      });
+      const empty = document.getElementById('emptyFiltros');
+      if (empty) empty.classList.toggle('hidden', vis > 0);
+    }
+
+    function abrirModalNovoAviso() {
+      const form = document.getElementById('formAviso');
+      form.reset();
+      form.action = '/avisos';
+      document.getElementById('modalAvisoTitulo').textContent = 'Novo Aviso';
+      const modal = document.getElementById('modalAviso');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function abrirModalEditarAviso(a) {
+      const form = document.getElementById('formAviso');
+      form.reset();
+      form.action = `/avisos/${a.id}/editar`;
+      document.getElementById('modalAvisoTitulo').textContent = 'Editar Aviso';
+      document.getElementById('av_texto').value = a.texto || '';
+      document.getElementById('av_categoria').value = a.categoria || 'comunicado';
+      document.getElementById('av_publico').value = a.publico_alvo || 'Toda a Igreja';
+      document.getElementById('av_descricao').value = a.descricao || '';
+      document.getElementById('av_validade').value = a.validade_iso || '';
+      document.getElementById('av_fixado').checked = Boolean(a.fixado);
+      const modal = document.getElementById('modalAviso');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function fecharModalAviso() {
+      const modal = document.getElementById('modalAviso');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function compartilharAvisoUnico(id) {
+      const a = avisosData.find(x => Number(x.id) === Number(id));
+      if (!a) return;
+      const linhas = [
+        `*${catLabel(a.categoria).toUpperCase()} — ${nomeIgrejaAtual}*`,
+        '',
+        `*${a.texto}*`
+      ];
+      if (a.descricao) linhas.push(a.descricao);
+      if (a.publico_alvo && a.publico_alvo !== 'Toda a Igreja') linhas.push(`\nPúblico: ${a.publico_alvo}`);
+      window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
+    }
+
+    function enviarBoletimWhatsapp() {
+      const ativos = avisosData.filter(a => !a.concluido);
+      const linhas = [`*BOLETIM DE AVISOS — ${nomeIgrejaAtual.toUpperCase()}*`];
+      const ordemCats = ['urgente', 'comunicado', 'evento', 'oracao', 'ministerio'];
+      ordemCats.forEach(catKey => {
+        const grupo = ativos.filter(a => (a.categoria || 'comunicado') === catKey);
+        if (grupo.length === 0) return;
+        linhas.push(`\n*${catLabel(catKey).toUpperCase()}*`);
+        grupo.forEach(a => {
+          linhas.push(`• *${a.texto}*`);
+          if (a.descricao) linhas.push(`  ${a.descricao}`);
+        });
+      });
+      linhas.push('\nDeus abençoe a sua semana!');
+      window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
+    }
+
+    // Modo Leitura no Púlpito
+    let pulpitoLista = [];
+    let pulpitoIdx = 0;
+    let pulpitoScale = 0;
+
+    function abrirModoPulpito() {
+      pulpitoLista = avisosData.filter(a => !a.concluido);
+      if (pulpitoLista.length === 0) return;
+      pulpitoIdx = 0;
+      renderPulpito();
+      const ov = document.getElementById('overlayPulpito');
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function fecharModoPulpito() {
+      const ov = document.getElementById('overlayPulpito');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    }
+
+    function navegarPulpito(delta) {
+      const next = pulpitoIdx + delta;
+      if (next < 0 || next >= pulpitoLista.length) return;
+      pulpitoIdx = next;
+      renderPulpito();
+    }
+
+    function ajustarFontePulpito(delta) {
+      pulpitoScale = Math.min(12, Math.max(-8, pulpitoScale + delta));
+      const t = document.getElementById('pulpitoTitulo');
+      const d = document.getElementById('pulpitoDescricao');
+      if (t) t.style.fontSize = (38 + pulpitoScale) + 'px';
+      if (d) d.style.fontSize = (20 + Math.round(pulpitoScale * 0.6)) + 'px';
+    }
+
+    function renderPulpito() {
+      const a = pulpitoLista[pulpitoIdx];
+      if (!a) return;
+      document.getElementById('pulpitoContador').textContent = `Aviso ${pulpitoIdx + 1} de ${pulpitoLista.length}`;
+      document.getElementById('pulpitoBadge').textContent = catLabel(a.categoria) + (a.fixado ? ' · Fixado' : '');
+      document.getElementById('pulpitoPublico').textContent = a.publico_alvo || 'Toda a Igreja';
+      document.getElementById('pulpitoTitulo').textContent = a.texto || '';
+      document.getElementById('pulpitoDescricao').textContent = a.descricao || '';
+      document.getElementById('btnPulpitoAnt').disabled = pulpitoIdx === 0;
+      document.getElementById('btnPulpitoProx').disabled = pulpitoIdx === pulpitoLista.length - 1;
+    }
+
+    document.addEventListener('keydown', function (e) {
+      const ov = document.getElementById('overlayPulpito');
+      if (!ov || ov.classList.contains('hidden')) return;
+      if (e.key === 'ArrowRight') navegarPulpito(1);
+      if (e.key === 'ArrowLeft') navegarPulpito(-1);
+      if (e.key === 'Escape') fecharModoPulpito();
+    });
+
+    document.addEventListener('DOMContentLoaded', aplicarFiltros);
+  </script>
+
+<%- include('partials/footer_modern') %>

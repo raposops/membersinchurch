@@ -1,0 +1,58 @@
+<%- include('partials/head_modern', { pageTitle: 'Aniversariantes de Hoje' }) %>
+<%
+  const lista = Array.isArray(aniversariantesHoje) ? aniversariantesHoje : [];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'aniversariantes' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Aniversariantes de Hoje' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-4xl w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Aniversariantes de Hoje</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Envie uma mensagem de felicitações diretamente por e-mail.</p>
+        </div>
+        <a href="/aniversariantes" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Ver do mês</span>
+        </a>
+      </div>
+
+      <% if (lista.length === 0) { %>
+        <div class="ic-card p-12 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="cake" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">Nenhum aniversariante hoje.</p>
+          <p class="text-xs text-slate-500 mt-1">Confira a lista completa de aniversariantes do mês.</p>
+        </div>
+      <% } else { %>
+        <div class="space-y-3">
+          <% lista.forEach(m => { %>
+            <div class="ic-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="font-display text-base font-bold text-slate-900"><%= m.nome %></h3>
+                <p class="text-xs text-slate-500 mt-1">
+                  <%= m.data_nascimento ? new Date(m.data_nascimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '' %>
+                  <% if (m.email) { %> · <%= m.email %><% } %>
+                </p>
+              </div>
+              <form action="/enviar-parabens" method="POST">
+                <input type="hidden" name="nome" value="<%= m.nome %>" />
+                <input type="hidden" name="email" value="<%= m.email %>" />
+                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>Enviar Parabéns</span>
+                </button>
+              </form>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </main>
+  </div>
+
+<%- include('partials/footer_modern') %>

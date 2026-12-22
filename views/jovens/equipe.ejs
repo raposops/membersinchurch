@@ -1,0 +1,407 @@
+<%- include('../partials/head_modern', { pageTitle: 'Líderes e Participantes — Jovens' }) %>
+<%
+  const listaLideres = Array.isArray(lideres) ? lideres : [];
+  const listaPart = Array.isArray(participantes) ? participantes : [];
+  const disponiveis = Array.isArray(membrosDisponiveis) ? membrosDisponiveis : [];
+  const podeLiderar = typeof isLiderJovens !== 'undefined' && isLiderJovens;
+  const papeis = Array.isArray(PAPEIS_JOVENS) ? PAPEIS_JOVENS : [];
+  const areas = Array.isArray(AREAS_JOVENS) ? AREAS_JOVENS : [];
+  const papeisMap = Object.fromEntries(papeis.map(p => [p.key, p]));
+
+  function calcularIdade(dataNasc) {
+    if (!dataNasc) return null;
+    const d = new Date(dataNasc);
+    if (Number.isNaN(d.getTime())) return null;
+    const hoje = new Date();
+    let idade = hoje.getFullYear() - d.getUTCFullYear();
+    const m = (hoje.getMonth() + 1) - (d.getUTCMonth() + 1);
+    if (m < 0 || (m === 0 && hoje.getDate() < d.getUTCDate())) idade--;
+    return idade >= 0 && idade < 120 ? idade : null;
+  }
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'jovens' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Líderes & Participantes' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <%- include('_subnav', { activeTab: 'equipe' }) %>
+
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <!-- Aviso regra de membros -->
+      <div class="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-blue-900 text-xs sm:text-sm">
+        <i data-lucide="shield-check" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+        <p>
+          <strong>Puxado exclusivamente da base de membros:</strong> para adicionar líderes ou participantes ao Ministério de Jovens, selecione pessoas já cadastradas em
+          <a href="/lista_membros" class="underline font-semibold hover:text-blue-700">Membros</a>.
+          Membros definidos como <strong>Líder Geral, Vice-Líder ou Coordenador</strong> ganham automaticamente permissão de gestão neste módulo.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Formulário de inscrição pela base de membros -->
+        <% if (podeLiderar) { %>
+          <section class="lg:col-span-4 ic-card p-5 sm:p-6 space-y-4">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <i data-lucide="user-plus" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-base font-bold text-slate-900">Inscrever Membro</h3>
+                <p class="text-xs text-slate-500">Adicione líderes ou participantes jovens</p>
+              </div>
+            </div>
+
+            <% if (disponiveis.length === 0) { %>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                <p class="text-xs text-slate-600">Todos os membros cadastrados na igreja já estão inscritos no Ministério de Jovens.</p>
+                <a href="/cadastro_membros" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Cadastrar novo membro</span>
+                </a>
+              </div>
+            <% } else { %>
+              <form action="/jovens/equipe" method="POST" class="space-y-3.5">
+                <div>
+                  <label for="filtroMembroJovem" class="ic-label">Filtrar membro</label>
+                  <input id="filtroMembroJovem" type="text" oninput="filtrarSelectMembros()" placeholder="Digite o nome para filtrar..." class="ic-input py-2 text-xs" />
+                </div>
+
+                <div>
+                  <label for="selectMembroJovem" class="ic-label">Membro da igreja <span class="text-blue-600">*</span></label>
+                  <select id="selectMembroJovem" name="membro_id" required class="ic-select text-sm">
+                    <option value="">Selecione um membro...</option>
+                    <% disponiveis.forEach(m => {
+                      const idade = calcularIdade(m.data_nascimento);
+                    %>
+                      <option value="<%= m.id %>" data-nome="<%= (m.nome || '').toLowerCase() %>">
+                        <%= m.nome %><%= idade !== null ? ` (${idade} anos)` : '' %><%= m.telefone ? ' — ' + m.telefone : '' %>
+                      </option>
+                    <% }) %>
+                  </select>
+                  <p class="text-[11px] text-slate-400 mt-1">
+                    Não encontrou? <a href="/cadastro_membros" class="text-blue-600 font-semibold hover:underline">Cadastre primeiro em Membros</a>.
+                  </p>
+                </div>
+
+                <div>
+                  <label for="papelJovem" class="ic-label">Papel no ministério <span class="text-blue-600">*</span></label>
+                  <select id="papelJovem" name="papel" required class="ic-select text-sm">
+                    <% papeis.forEach(p => { %>
+                      <option value="<%= p.key %>" <%= p.key === 'participante' ? 'selected' : '' %>><%= p.label %></option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="areaJovem" class="ic-label">Área de atuação (opcional)</label>
+                  <select id="areaJovem" name="area_atuacao" class="ic-select text-sm">
+                    <option value="">Nenhuma / Geral</option>
+                    <% areas.forEach(a => { %>
+                      <option value="<%= a %>"><%= a %></option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="obsJovem" class="ic-label">Observações</label>
+                  <input id="obsJovem" name="observacoes" placeholder="Ex.: Responsável pelos retiros, discipulador..." class="ic-input text-sm" />
+                </div>
+
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+                  <i data-lucide="check" class="w-4 h-4"></i>
+                  <span>Adicionar aos Jovens</span>
+                </button>
+              </form>
+            <% } %>
+          </section>
+        <% } %>
+
+        <!-- Listas: Liderança + Participantes -->
+        <section class="<%= podeLiderar ? 'lg:col-span-8' : 'lg:col-span-12' %> space-y-6">
+          <!-- 1. Liderança -->
+          <div class="ic-card p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="shield" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-display text-base font-bold text-slate-900">Líderes & Coordenação</h3>
+                  <p class="text-xs text-slate-500"><%= listaLideres.length %> líder(es) atuando na juventude</p>
+                </div>
+              </div>
+            </div>
+
+            <% if (listaLideres.length === 0) { %>
+              <p class="text-xs text-slate-500 py-4 text-center">Nenhum líder cadastrado ainda. Use o formulário ao lado e selecione um papel de liderança.</p>
+            <% } else { %>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <% listaLideres.forEach(l => {
+                  const pInfo = papeisMap[l.papel] || { label: 'Líder', badge: 'bg-blue-600 text-white' };
+                  const telDig = String(l.telefone || '').replace(/\D/g, '');
+                %>
+                  <div class="p-4 rounded-xl border border-slate-200/90 bg-slate-50/50 flex flex-col justify-between gap-3 <%= !l.ativo ? 'opacity-60' : '' %>">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 rounded-xl bg-blue-600 text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
+                          <%= (l.nome || 'L').trim().slice(0, 2).toUpperCase() %>
+                        </span>
+                        <div class="min-w-0">
+                          <p class="font-display text-sm font-bold text-slate-900 truncate"><%= l.nome %></p>
+                          <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold <%= pInfo.badge %>"><%= pInfo.label %></span>
+                            <% if (!l.ativo) { %>
+                              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-100 text-rose-700">Inativo</span>
+                            <% } %>
+                          </div>
+                        </div>
+                      </div>
+
+                      <% if (podeLiderar) { %>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="abrirModalEditarIntegrante(<%= l.id %>)" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer" title="Editar função/papel">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <form action="/jovens/equipe/<%= l.id %>/remover" method="POST" onsubmit="return confirm('Remover <%= l.nome %> do Ministério de Jovens?');">
+                            <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Remover">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </form>
+                        </div>
+                      <% } %>
+                    </div>
+
+                    <div class="text-xs text-slate-600 space-y-1">
+                      <% if (l.area_atuacao) { %>
+                        <p class="inline-flex items-center gap-1.5 font-medium text-indigo-700">
+                          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                          <span><%= l.area_atuacao %></span>
+                        </p>
+                      <% } %>
+                      <% if (l.observacoes) { %>
+                        <p class="text-[11px] text-slate-500"><%= l.observacoes %></p>
+                      <% } %>
+                      <div class="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-500">
+                        <% if (l.telefone) { %>
+                          <a href="https://wa.me/55<%= telDig %>" target="_blank" class="inline-flex items-center gap-1 text-emerald-700 font-medium hover:underline">
+                            <i data-lucide="message-circle" class="w-3 h-3"></i>
+                            <span><%= l.telefone %></span>
+                          </a>
+                        <% } %>
+                        <% if (l.email) { %>
+                          <span class="truncate"><%= l.email %></span>
+                        <% } %>
+                      </div>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+
+          <!-- 2. Participantes / Jovens -->
+          <div class="ic-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="users" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-display text-base font-bold text-slate-900">Participantes</h3>
+                  <p class="text-xs text-slate-500"><%= listaPart.length %> jovem(ns) participante(s)</p>
+                </div>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="buscaParticipantes" type="text" oninput="filtrarParticipantes()" placeholder="Buscar participante..." class="ic-input pl-8 py-2 text-xs" />
+              </div>
+            </div>
+
+            <% if (listaPart.length === 0) { %>
+              <p class="text-xs text-slate-500 py-6 text-center">Nenhum participante inscrito ainda.</p>
+            <% } else { %>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      <th class="py-2.5 pr-3">Jovem</th>
+                      <th class="py-2.5 px-3">Idade</th>
+                      <th class="py-2.5 px-3">Área / Observação</th>
+                      <th class="py-2.5 px-3">Contato</th>
+                      <th class="py-2.5 px-3">Status</th>
+                      <% if (podeLiderar) { %><th class="py-2.5 pl-3 text-right">Ações</th><% } %>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs">
+                    <% listaPart.forEach(p => {
+                      const idade = calcularIdade(p.data_nascimento);
+                      const telDig = String(p.telefone || '').replace(/\D/g, '');
+                    %>
+                      <tr class="participante-row hover:bg-slate-50/70 transition" data-search="<%= (p.nome + ' ' + (p.area_atuacao || '') + ' ' + (p.observacoes || '')).toLowerCase() %>">
+                        <td class="py-3 pr-3">
+                          <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0">
+                              <%= (p.nome || 'J').trim().slice(0, 2).toUpperCase() %>
+                            </span>
+                            <div class="min-w-0">
+                              <p class="font-semibold text-slate-900"><%= p.nome %></p>
+                              <% if (p.email) { %><p class="text-[11px] text-slate-400 truncate max-w-[180px]"><%= p.email %></p><% } %>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="py-3 px-3 text-slate-600 whitespace-nowrap">
+                          <%= idade !== null ? idade + ' anos' : '—' %>
+                        </td>
+                        <td class="py-3 px-3 text-slate-600">
+                          <% if (p.area_atuacao) { %><span class="font-medium text-slate-700"><%= p.area_atuacao %></span><% } %>
+                          <% if (p.observacoes) { %><p class="text-[11px] text-slate-400"><%= p.observacoes %></p><% } %>
+                          <% if (!p.area_atuacao && !p.observacoes) { %>—<% } %>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                          <% if (p.telefone) { %>
+                            <a href="https://wa.me/55<%= telDig %>" target="_blank" class="inline-flex items-center gap-1 text-emerald-700 font-medium hover:underline">
+                              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                              <span><%= p.telefone %></span>
+                            </a>
+                          <% } else { %>
+                            <span class="text-slate-400">—</span>
+                          <% } %>
+                        </td>
+                        <td class="py-3 px-3">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold <%= p.ativo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' %>">
+                            <%= p.ativo ? 'Ativo' : 'Inativo' %>
+                          </span>
+                        </td>
+                        <% if (podeLiderar) { %>
+                          <td class="py-3 pl-3 text-right whitespace-nowrap">
+                            <button type="button" onclick="abrirModalEditarIntegrante(<%= p.id %>)" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer" title="Editar / Promover a líder">
+                              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <form action="/jovens/equipe/<%= p.id %>/remover" method="POST" class="inline" onsubmit="return confirm('Remover <%= p.nome %> do Ministério de Jovens?');">
+                              <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Remover">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                              </button>
+                            </form>
+                          </td>
+                        <% } %>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            <% } %>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <% if (podeLiderar) { %>
+    <!-- Modal Editar Integrante -->
+    <div id="modalEditarInt" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 id="modalIntTitulo" class="font-display text-base font-bold text-slate-900">Editar Integrante</h3>
+          <button type="button" onclick="fecharModalEditarInt()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="formEditarInt" action="/jovens/equipe/0/editar" method="POST" class="p-6 space-y-4">
+          <div>
+            <label for="editPapel" class="ic-label">Papel no ministério</label>
+            <select id="editPapel" name="papel" class="ic-select">
+              <% papeis.forEach(p => { %>
+                <option value="<%= p.key %>"><%= p.label %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div>
+            <label for="editArea" class="ic-label">Área de atuação</label>
+            <select id="editArea" name="area_atuacao" class="ic-select">
+              <option value="">Nenhuma / Geral</option>
+              <% areas.forEach(a => { %>
+                <option value="<%= a %>"><%= a %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div>
+            <label for="editStatus" class="ic-label">Status</label>
+            <select id="editStatus" name="ativo" class="ic-select">
+              <option value="true">Ativo</option>
+              <option value="false">Inativo</option>
+            </select>
+          </div>
+          <div>
+            <label for="editObs" class="ic-label">Observações</label>
+            <input id="editObs" name="observacoes" class="ic-input" />
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" onclick="fecharModalEditarInt()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-sm font-medium cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <script>
+    const INSCRITOS_DATA = <%- JSON.stringify(todosInscritos || []) %>;
+
+    function filtrarSelectMembros() {
+      const q = (document.getElementById('filtroMembroJovem').value || '').toLowerCase().trim();
+      const sel = document.getElementById('selectMembroJovem');
+      if (!sel) return;
+      Array.from(sel.options).forEach((opt, idx) => {
+        if (idx === 0) return;
+        const nome = opt.getAttribute('data-nome') || opt.textContent.toLowerCase();
+        opt.hidden = Boolean(q && !nome.includes(q));
+      });
+    }
+
+    function filtrarParticipantes() {
+      const q = (document.getElementById('buscaParticipantes').value || '').toLowerCase().trim();
+      document.querySelectorAll('.participante-row').forEach(tr => {
+        const txt = tr.getAttribute('data-search') || '';
+        tr.style.display = !q || txt.includes(q) ? '' : 'none';
+      });
+    }
+
+    function abrirModalEditarIntegrante(id) {
+      const item = INSCRITOS_DATA.find(x => Number(x.id) === Number(id));
+      const m = document.getElementById('modalEditarInt');
+      if (!item || !m) return;
+      document.getElementById('modalIntTitulo').textContent = `Editar — ${item.nome}`;
+      document.getElementById('formEditarInt').action = `/jovens/equipe/${item.id}/editar`;
+      document.getElementById('editPapel').value = item.papel || 'participante';
+      document.getElementById('editArea').value = item.area_atuacao || '';
+      document.getElementById('editStatus').value = item.ativo ? 'true' : 'false';
+      document.getElementById('editObs').value = item.observacoes || '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function fecharModalEditarInt() {
+      const m = document.getElementById('modalEditarInt');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+  </script>
+
+<%- include('../partials/footer_modern') %>

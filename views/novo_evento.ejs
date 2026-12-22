@@ -1,0 +1,67 @@
+<%- include('partials/head_modern', { pageTitle: 'Novo Evento' }) %>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'agenda' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Novo Evento' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-3xl w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Novo Evento</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Adicione um compromisso à agenda da igreja.</p>
+        </div>
+        <a href="/agenda" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Agenda</span>
+        </a>
+      </div>
+
+      <form action="/eventos" method="POST" class="ic-card p-6 sm:p-8 space-y-5">
+        <div>
+          <label for="titulo" class="ic-label">Título do evento <span class="text-blue-600">*</span></label>
+          <input id="titulo" type="text" name="titulo" required placeholder="Ex.: Culto da Família" class="ic-input" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="data_inicio" class="ic-label">Início <span class="text-blue-600">*</span></label>
+            <input id="data_inicio" type="datetime-local" name="data_inicio" required class="ic-input" />
+          </div>
+          <div>
+            <label for="data_fim" class="ic-label">Fim</label>
+            <input id="data_fim" type="datetime-local" name="data_fim" class="ic-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="local" class="ic-label">Local</label>
+            <input id="local" type="text" name="local" placeholder="Templo Principal" class="ic-input" />
+          </div>
+          <div>
+            <label for="categoria" class="ic-label">Categoria</label>
+            <select id="categoria" name="categoria" class="ic-select">
+              <option value="Culto">Culto</option>
+              <option value="Reunião">Reunião</option>
+              <option value="Vigília">Vigília</option>
+              <option value="Evento Especial">Evento Especial</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="descricao" class="ic-label">Descrição</label>
+          <textarea id="descricao" name="descricao" rows="3" placeholder="Detalhes adicionais..." class="ic-textarea"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-3">
+          <a href="/agenda" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition">Cancelar</a>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">Salvar Evento</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+<%- include('partials/footer_modern') %>

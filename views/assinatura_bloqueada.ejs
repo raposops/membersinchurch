@@ -1,0 +1,27 @@
+<%- include('partials/head_modern', { pageTitle: 'Assinatura Pausada' }) %>
+<body class="auth-canvas min-h-screen flex items-center justify-center px-5 py-10">
+  <main class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center space-y-4 animate-fade-up">
+    <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+      <i data-lucide="clock" class="w-7 h-7"></i>
+    </div>
+    <h1 class="font-display text-xl font-bold text-slate-900">Assinatura da igreja pendente</h1>
+    <p class="text-sm text-slate-600 leading-relaxed">
+      O acesso ao painel da <strong><%= typeof nomeIgreja !== 'undefined' && nomeIgreja ? nomeIgreja : 'igreja' %></strong> está temporariamente pausado porque o período de teste ou a assinatura expirou.
+    </p>
+    <p class="text-xs text-slate-500">
+      Avise o administrador da igreja para acessar a tela de Assinatura e regularizar o plano. Todos os dados permanecem preservados.
+    </p>
+    <div class="pt-2">
+      <a href="/logout" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span>Sair da conta</span>
+      </a>
+    </div>
+  </main>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

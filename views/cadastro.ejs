@@ -1,0 +1,255 @@
+<%- include('partials/head_modern', { pageTitle: 'Usuários' }) %>
+<%
+  const editando = typeof usuarioParaEditar !== 'undefined' && usuarioParaEditar ? usuarioParaEditar : null;
+  let editDateVal = '';
+  if (editando && editando.data_nascimento) {
+    const d = new Date(editando.data_nascimento);
+    if (!isNaN(d.getTime())) editDateVal = d.toISOString().split('T')[0];
+  }
+  const listaUsuarios = Array.isArray(usuarios) ? usuarios : [];
+  const listaMembros = typeof membros !== 'undefined' && Array.isArray(membros) ? membros : [];
+  const idsMembrosComAcesso = new Set(listaUsuarios.map(u => Number(u.membro_id)).filter(Boolean));
+  const membrosSemAcesso = listaMembros.filter(m => !idsMembrosComAcesso.has(Number(m.id)));
+
+  const msgObj = typeof mensagem !== 'undefined' && mensagem ? mensagem : null;
+  const isErrorMsg = msgObj && (msgObj.tipo === 'danger' || msgObj.tipo === 'error');
+  const cargosLista = typeof CARGOS_DISPONIVEIS !== 'undefined' ? CARGOS_DISPONIVEIS : [];
+  const cargoLabels = typeof CARGO_LABELS !== 'undefined' ? CARGO_LABELS : {};
+
+  function extrairCargosUsuario(u) {
+    if (!u) return [];
+    const set = new Set();
+    if (Array.isArray(u.cargos)) u.cargos.forEach(c => c && set.add(c));
+    if (u.cargo) String(u.cargo).split(',').map(s => s.trim()).filter(Boolean).forEach(c => set.add(c));
+    return Array.from(set);
+  }
+  const editCargos = extrairCargosUsuario(editando);
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'usuarios' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Usuários' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Gestão de Usuários & Permissões</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Todo acesso a ministérios é vinculado a um <strong>membro cadastrado</strong> da igreja. Marque um ou mais ministérios para combinar acessos.</p>
+        </div>
+        <% if (editando) { %>
+          <a href="/cadastro" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition self-start">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>Cancelar edição</span>
+          </a>
+        <% } %>
+      </div>
+
+      <% if (msgObj) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm <%= isErrorMsg ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-800' %>">
+          <i data-lucide="<%= isErrorMsg ? 'alert-circle' : 'check-circle-2' %>" class="w-4 h-4 shrink-0"></i>
+          <span><%= typeof msgObj === 'string' ? msgObj : msgObj.texto %></span>
+        </div>
+      <% } %>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Formulário -->
+        <form action="<%= editando ? `/atualizar-usuario/${editando.id}` : '/cadastro' %>" method="POST" class="ic-card p-6 xl:col-span-5 space-y-4 self-start">
+          <div class="pb-3 border-b border-slate-100">
+            <h3 class="font-display text-base font-bold text-slate-900">
+              <%= editando ? 'Editar Usuário' : 'Conceder Acesso a um Membro' %>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              <%= editando ? 'Atualize os dados e os ministérios/cargos deste membro.' : 'Selecione um membro da base da igreja e marque os ministérios em que atua.' %>
+            </p>
+          </div>
+
+          <% if (!editando) { %>
+            <% if (membrosSemAcesso.length === 0) { %>
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs space-y-2">
+                <p class="font-semibold">Nenhum membro disponível para novo acesso.</p>
+                <p>Para participar de qualquer ministério, a pessoa precisa estar cadastrada em Membros primeiro.</p>
+                <a href="/cadastro_membros" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold">
+                  <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                  <span>Cadastrar Membro</span>
+                </a>
+              </div>
+            <% } else { %>
+              <div>
+                <label for="buscaMembroUser" class="ic-label">Filtrar membro por nome</label>
+                <input id="buscaMembroUser" type="text" placeholder="Digite o nome do membro..." oninput="filtrarMembrosSelect()" class="ic-input h-10 text-sm" />
+              </div>
+
+              <div>
+                <label for="membro_id" class="ic-label">Membro da igreja <span class="text-blue-600">*</span></label>
+                <select id="membro_id" name="membro_id" required onchange="preencherDadosDoMembro()" class="ic-select">
+                  <option value="">Selecione um membro cadastrado...</option>
+                  <% membrosSemAcesso.forEach(m => {
+                    const dn = m.data_nascimento ? new Date(m.data_nascimento) : null;
+                    const dnIso = dn && !isNaN(dn.getTime()) ? dn.toISOString().split('T')[0] : '';
+                  %>
+                    <option
+                      value="<%= m.id %>"
+                      data-nome="<%= m.nome || '' %>"
+                      data-email="<%= m.email || '' %>"
+                      data-telefone="<%= m.telefone || '' %>"
+                      data-nasc="<%= dnIso %>"
+                    >
+                      <%= m.nome %><%= m.email ? ' · ' + m.email : '' %>
+                    </option>
+                  <% }) %>
+                </select>
+              </div>
+            <% } %>
+          <% } else { %>
+            <div>
+              <label for="nome" class="ic-label">Nome do membro <span class="text-blue-600">*</span></label>
+              <input type="text" id="nome" name="nome" required value="<%= editando.nome || '' %>" class="ic-input" />
+            </div>
+          <% } %>
+
+          <div>
+            <label for="email" class="ic-label">E-mail de login <span class="text-blue-600">*</span></label>
+            <input type="email" id="email" name="email" required value="<%= editando ? (editando.email || '') : '' %>" placeholder="Preenchido automaticamente pelo membro" class="ic-input" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="telefone" class="ic-label">Telefone</label>
+              <input type="tel" id="telefone" name="telefone" value="<%= editando ? (editando.telefone || '') : '' %>" placeholder="(51) 99999-9999" class="ic-input" />
+            </div>
+
+            <div>
+              <label for="data_nascimento" class="ic-label">Nascimento</label>
+              <input type="date" id="data_nascimento" name="data_nascimento" value="<%= editDateVal %>" class="ic-input" />
+            </div>
+          </div>
+
+          <!-- Seleção Múltipla de Ministérios / Cargos -->
+          <div>
+            <span class="ic-label">Ministérios / Cargos <span class="text-blue-600">*</span></span>
+            <p class="text-[11px] text-slate-500 mb-2">Marque todos em que o membro participa (ex.: Diaconato + Secretaria + Louvor).</p>
+            <div class="space-y-2">
+              <% cargosLista.forEach(c => {
+                const marcado = editCargos.includes(c.key);
+              %>
+                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-300 bg-white has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50/40 cursor-pointer transition">
+                  <input type="checkbox" name="cargos" value="<%= c.key %>" <%= marcado ? 'checked' : '' %> class="mt-0.5 accent-blue-600 w-4 h-4 rounded shrink-0" />
+                  <div class="leading-tight">
+                    <span class="text-xs font-bold text-slate-800 block"><%= c.label %></span>
+                    <span class="text-[11px] text-slate-500"><%= c.desc %></span>
+                  </div>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+
+          <div>
+            <label for="senha" class="ic-label">
+              <%= editando ? 'Nova senha (deixe em branco para manter a atual)' : 'Senha inicial' %>
+              <% if (!editando) { %><span class="text-blue-600">*</span><% } %>
+            </label>
+            <input type="password" id="senha" name="senha" <%= editando ? '' : 'required' %> placeholder="<%= editando ? 'Opcional' : 'Defina uma senha' %>" class="ic-input" />
+          </div>
+
+          <button type="submit" <%= (!editando && membrosSemAcesso.length === 0) ? 'disabled' : '' %> class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 inline-flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="<%= editando ? 'save' : 'user-plus' %>" class="w-4 h-4"></i>
+            <span><%= editando ? 'Salvar Alterações' : 'Conceder Acesso' %></span>
+          </button>
+
+          <div class="pt-2 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between gap-2">
+            <span>Pessoa ainda não é membro?</span>
+            <a href="/cadastro_membros" class="font-semibold text-blue-600 hover:underline shrink-0">Cadastrar em Membros →</a>
+          </div>
+        </form>
+
+        <!-- Tabela de Usuários -->
+        <div class="ic-card xl:col-span-7 overflow-hidden flex flex-col">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-display text-base font-bold text-slate-900">Usuários Cadastrados</h3>
+            <span class="text-xs font-medium text-slate-500"><%= listaUsuarios.length %> conta(s)</span>
+          </div>
+
+          <% if (listaUsuarios.length === 0) { %>
+            <div class="p-12 text-center text-slate-400 my-auto">
+              <i data-lucide="shield-check" class="w-8 h-8 mx-auto mb-2 opacity-60"></i>
+              <p class="text-sm font-medium text-slate-600">Nenhum usuário da equipe cadastrado ainda.</p>
+            </div>
+          <% } else { %>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                  <tr>
+                    <th class="px-5 py-3">Membro</th>
+                    <th class="px-4 py-3">Ministérios / Cargos</th>
+                    <th class="px-4 py-3">Telefone</th>
+                    <th class="px-5 py-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <% listaUsuarios.forEach(usuario => {
+                    const userCargos = extrairCargosUsuario(usuario);
+                  %>
+                    <tr class="hover:bg-slate-50/70 transition">
+                      <td class="px-5 py-3.5">
+                        <p class="font-semibold text-slate-900"><%= usuario.nome %></p>
+                        <p class="text-xs text-slate-500"><%= usuario.email %></p>
+                      </td>
+                      <td class="px-4 py-3.5">
+                        <div class="flex flex-wrap gap-1.5">
+                          <% if (userCargos.length === 0) { %>
+                            <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">Sem cargo</span>
+                          <% } else { %>
+                            <% userCargos.forEach(ck => { %>
+                              <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700">
+                                <%= cargoLabels[ck] || ck %>
+                              </span>
+                            <% }) %>
+                          <% } %>
+                        </div>
+                      </td>
+                      <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap"><%= usuario.telefone || '—' %></td>
+                      <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                          <a href="/editar-usuario/<%= usuario.id %>" class="p-2 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition" title="Editar">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                          </a>
+                          <a href="/excluir-usuario/<%= usuario.id %>" onclick="return confirm('Tem certeza que deseja excluir este usuário?')" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="Excluir">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function filtrarMembrosSelect() {
+      const q = (document.getElementById('buscaMembroUser')?.value || '').trim().toLowerCase();
+      const sel = document.getElementById('membro_id');
+      if (!sel) return;
+      Array.from(sel.options).forEach((opt, i) => {
+        if (i === 0) return;
+        opt.hidden = Boolean(q && !opt.text.toLowerCase().includes(q));
+      });
+    }
+
+    function preencherDadosDoMembro() {
+      const sel = document.getElementById('membro_id');
+      const opt = sel && sel.options[sel.selectedIndex];
+      if (!opt || !opt.value) return;
+      document.getElementById('email').value = opt.dataset.email || '';
+      document.getElementById('telefone').value = opt.dataset.telefone || '';
+      document.getElementById('data_nascimento').value = opt.dataset.nasc || '';
+    }
+  </script>
+
+<%- include('partials/footer_modern') %>

@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+*.log
+backup.sql/
+*.sql
+*.db
+*.sqlite
+*.sqlite3
+public/relatorio_membros.pdf
+public/uploads/*
+!public/uploads/.gitkeep
+uploads/*
+!uploads/.gitkeep
+views/uploads/

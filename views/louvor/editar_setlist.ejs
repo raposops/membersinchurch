@@ -1,0 +1,128 @@
+<%- include('../partials/head_modern', { pageTitle: 'Editar Setlist' }) %>
+<%
+  const listaMusicas = typeof musicas !== 'undefined' && Array.isArray(musicas) ? musicas : [];
+  let dataCultoVal = '';
+  if (setlist && setlist.data_culto) {
+    const dc = new Date(setlist.data_culto);
+    if (!isNaN(dc.getTime())) dataCultoVal = dc.toISOString().split('T')[0];
+  }
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'louvor' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Editar Setlist' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-4xl w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Editar Setlist</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Atualize a programação musical, links e equipe do culto.</p>
+        </div>
+        <a href="/louvor" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Voltar</span>
+        </a>
+      </div>
+
+      <form action="/louvor/editar/<%= setlist.id %>" method="POST" class="ic-card p-6 sm:p-8 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="ic-label">Data do culto</label>
+            <input type="date" name="data_culto" value="<%= dataCultoVal %>" class="ic-input" />
+          </div>
+          <div>
+            <label class="ic-label">Ministro</label>
+            <input type="text" name="ministro" value="<%= setlist.ministro || '' %>" class="ic-input" />
+          </div>
+          <div>
+            <label class="ic-label">Vocais</label>
+            <input type="text" name="vocais" value="<%= setlist.vocais || '' %>" class="ic-input" />
+          </div>
+        </div>
+
+        <!-- Música Abertura -->
+        <div class="pt-5 border-t border-slate-100 space-y-4">
+          <h3 class="font-display text-sm font-bold text-slate-900">Música de Abertura</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="ic-label">Música</label>
+              <select name="musica_abertura" class="ic-select">
+                <option value="">Selecione</option>
+                <% listaMusicas.forEach(m => { %>
+                  <option value="<%= m.titulo %>" <%= setlist.musica_abertura === m.titulo ? 'selected' : '' %>><%= m.titulo %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div>
+              <label class="ic-label">Vídeo</label>
+              <input type="url" name="video_abertura" value="<%= setlist.video_abertura || '' %>" placeholder="https://..." class="ic-input" />
+            </div>
+            <div>
+              <label class="ic-label">Cifra</label>
+              <input type="url" name="cifra_abertura" value="<%= setlist.cifra_abertura || '' %>" placeholder="https://..." class="ic-input" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Música Ofertório -->
+        <div class="pt-5 border-t border-slate-100 space-y-4">
+          <h3 class="font-display text-sm font-bold text-slate-900">Música de Ofertório</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="ic-label">Música</label>
+              <select name="musica_ofertorio" class="ic-select">
+                <option value="">Selecione</option>
+                <% listaMusicas.forEach(m => { %>
+                  <option value="<%= m.titulo %>" <%= setlist.musica_ofertorio === m.titulo ? 'selected' : '' %>><%= m.titulo %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div>
+              <label class="ic-label">Vídeo</label>
+              <input type="url" name="video_ofertorio" value="<%= setlist.video_ofertorio || '' %>" placeholder="https://..." class="ic-input" />
+            </div>
+            <div>
+              <label class="ic-label">Cifra</label>
+              <input type="url" name="cifra_ofertorio" value="<%= setlist.cifra_ofertorio || '' %>" placeholder="https://..." class="ic-input" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Música Final -->
+        <div class="pt-5 border-t border-slate-100 space-y-4">
+          <h3 class="font-display text-sm font-bold text-slate-900">Música Final</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="ic-label">Música</label>
+              <select name="musica_final" class="ic-select">
+                <option value="">Selecione</option>
+                <% listaMusicas.forEach(m => { %>
+                  <option value="<%= m.titulo %>" <%= setlist.musica_final === m.titulo ? 'selected' : '' %>><%= m.titulo %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div>
+              <label class="ic-label">Vídeo</label>
+              <input type="url" name="video_final" value="<%= setlist.video_final || '' %>" placeholder="https://..." class="ic-input" />
+            </div>
+            <div>
+              <label class="ic-label">Cifra</label>
+              <input type="url" name="cifra_final" value="<%= setlist.cifra_final || '' %>" placeholder="https://..." class="ic-input" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-5 border-t border-slate-100 flex justify-end gap-3">
+          <a href="/louvor" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition">Cancelar</a>
+          <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Salvar Alterações</span>
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+<%- include('../partials/footer_modern') %>

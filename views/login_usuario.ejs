@@ -1,0 +1,109 @@
+<%- include('partials/head_modern', { pageTitle: 'Entrar · Usuário' }) %>
+<body class="auth-canvas min-h-screen flex flex-col items-center justify-center px-5 py-10">
+
+  <main class="w-full max-w-[390px] animate-fade-up">
+    <!-- Brand -->
+    <div class="flex flex-col items-center text-center mb-8">
+      <%- include('partials/brand_logo', { isCompact: false, withTagline: true }) %>
+    </div>
+
+    <!-- Role switcher -->
+    <div class="grid grid-cols-2 p-1 mb-6 rounded-xl bg-slate-200/70 border border-slate-200/80">
+      <a href="/" class="py-2 text-center text-sm font-medium rounded-lg text-slate-500 hover:text-slate-800 transition">
+        Administrador
+      </a>
+      <a href="/login_usuario" class="py-2 text-center text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
+        Usuário
+      </a>
+    </div>
+
+    <!-- Alert -->
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="mb-5 flex items-start gap-2.5 px-3.5 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+        <i data-lucide="alert-circle" class="w-4 h-4 mt-0.5 shrink-0"></i>
+        <span><%= error %></span>
+      </div>
+    <% } %>
+
+    <!-- Form -->
+    <form method="POST" action="/login_usuario" class="space-y-4">
+      <div>
+        <label for="email" class="block text-sm font-medium text-slate-600 mb-1.5">E-mail</label>
+        <input
+          id="email"
+          type="email"
+          name="email"
+          placeholder="E-mail"
+          autocomplete="email"
+          required
+          class="ic-input"
+        />
+      </div>
+
+      <div>
+        <label for="senha" class="block text-sm font-medium text-slate-600 mb-1.5">
+          Senha <span class="text-blue-600">*</span>
+        </label>
+        <div class="relative">
+          <input
+            id="senha"
+            type="password"
+            name="senha"
+            placeholder="Senha"
+            autocomplete="current-password"
+            required
+            class="ic-input pr-11"
+          />
+          <button
+            type="button"
+            onclick="togglePassword('senha', this)"
+            class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-700 transition"
+            aria-label="Mostrar ou ocultar senha"
+          >
+            <i data-lucide="eye" class="w-[18px] h-[18px]"></i>
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="w-full h-12 mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-[15px] shadow-sm shadow-blue-600/20 transition cursor-pointer"
+      >
+        Entrar
+      </button>
+
+      <div class="text-center pt-1">
+        <a href="/esqueci-senha" class="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline transition">
+          Esqueci minha senha
+        </a>
+      </div>
+    </form>
+
+    <!-- Subtle footer -->
+    <div class="mt-8 pt-6 border-t border-slate-200/80 text-center space-y-2">
+      <p class="text-xs text-slate-400">
+        Acesso da equipe · Members In Church
+      </p>
+      <p class="text-[11px] font-medium text-slate-400">
+        v2.0 · <%= new Date().getFullYear() %>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      btn.innerHTML = isPassword
+        ? '<i data-lucide="eye-off" class="w-[18px] h-[18px]"></i>'
+        : '<i data-lucide="eye" class="w-[18px] h-[18px]"></i>';
+      if (window.lucide) window.lucide.createIcons();
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

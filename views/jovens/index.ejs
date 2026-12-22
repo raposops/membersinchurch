@@ -1,0 +1,738 @@
+<%- include('../partials/head_modern', { pageTitle: 'Ministério de Jovens' }) %>
+<%
+  const proxLista = Array.isArray(proximosEventos) ? proximosEventos : [];
+  const passLista = Array.isArray(eventosPassados) ? eventosPassados : [];
+  const destaque = typeof proximoDestaque !== 'undefined' ? proximoDestaque : null;
+  const listaLideres = Array.isArray(lideres) ? lideres : [];
+  const listaPart = Array.isArray(participantesAtivos) ? participantesAtivos : [];
+  const listaAniv = Array.isArray(aniversariantesMes) ? aniversariantesMes : [];
+  const devocional = typeof devocionalDestaque !== 'undefined' ? devocionalDestaque : null;
+  const meuPart = typeof meuParticipante !== 'undefined' ? meuParticipante : null;
+  const podeLiderar = typeof isLiderJovens !== 'undefined' && isLiderJovens;
+  const cats = Array.isArray(CATEGORIAS_JOVENS) ? CATEGORIAS_JOVENS : [];
+  const statusList = Array.isArray(STATUS_EVENTO) ? STATUS_EVENTO : [];
+  const papeisMap = Object.fromEntries((Array.isArray(PAPEIS_JOVENS) ? PAPEIS_JOVENS : []).map(p => [p.key, p]));
+  const catsMap = Object.fromEntries(cats.map(c => [c.key, c]));
+  const statusMap = Object.fromEntries(statusList.map(s => [s.key, s]));
+  const st = typeof stats !== 'undefined' && stats ? stats : { totalLideres: 0, totalParticipantes: 0, totalProximos: 0, totalAniversariantes: 0 };
+
+  const mesesCurtos = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  const mesesNomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const mesAtualNome = mesesNomes[new Date().getMonth()];
+
+  function fmtDataBR(iso) {
+    if (!iso) return '';
+    const p = String(iso).slice(0, 10).split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+  }
+  function getDia(iso) {
+    const p = String(iso || '').slice(0, 10).split('-');
+    return p.length === 3 ? p[2] : '--';
+  }
+  function getMesCurto(iso) {
+    const p = String(iso || '').slice(0, 10).split('-');
+    const idx = p.length === 3 ? parseInt(p[1], 10) - 1 : -1;
+    return mesesCurtos[idx] || '---';
+  }
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'jovens' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Ministério de Jovens' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <%- include('_subnav', { activeTab: 'programacao' }) %>
+
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="ic-card p-4 sm:p-5 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="calendar-days" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Próximos Eventos</p>
+            <p class="font-display text-xl font-bold text-slate-900"><%= st.totalProximos %></p>
+          </div>
+        </div>
+        <div class="ic-card p-4 sm:p-5 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Líderes</p>
+            <p class="font-display text-xl font-bold text-slate-900"><%= st.totalLideres %></p>
+          </div>
+        </div>
+        <div class="ic-card p-4 sm:p-5 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Participantes Ativos</p>
+            <p class="font-display text-xl font-bold text-slate-900"><%= st.totalParticipantes %></p>
+          </div>
+        </div>
+        <div class="ic-card p-4 sm:p-5 flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="cake" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Aniversários (<%= mesAtualNome.slice(0, 3) %>)</p>
+            <p class="font-display text-xl font-bold text-slate-900"><%= st.totalAniversariantes %></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Destaque do Próximo Encontro -->
+      <% if (destaque) {
+        const catDest = catsMap[destaque.categoria] || { label: 'Evento', icon: 'calendar' };
+      %>
+        <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-6 sm:p-7 shadow-lg">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div class="space-y-2.5 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-[11px] font-semibold uppercase tracking-wide">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i>
+                  <span>Próximo Encontro</span>
+                </span>
+                <span class="px-2.5 py-1 rounded-full bg-white/10 text-slate-200 text-[11px] font-medium">
+                  <%= catDest.label %>
+                </span>
+                <% if (destaque.valor_inscricao != null && Number(destaque.valor_inscricao) > 0) { %>
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-[11px] font-semibold">
+                    Inscrição: R$ <%= Number(destaque.valor_inscricao).toFixed(2).replace('.', ',') %>
+                  </span>
+                <% } %>
+              </div>
+
+              <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight"><%= destaque.titulo %></h2>
+
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-200">
+                <span class="inline-flex items-center gap-1.5">
+                  <i data-lucide="calendar" class="w-4 h-4 text-blue-300"></i>
+                  <span><%= fmtDataBR(destaque.data_iso) %><%= destaque.horario ? ' às ' + destaque.horario : '' %></span>
+                </span>
+                <% if (destaque.local) { %>
+                  <span class="inline-flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-blue-300"></i>
+                    <span><%= destaque.local %></span>
+                  </span>
+                <% } %>
+                <% if (destaque.tema_pregador) { %>
+                  <span class="inline-flex items-center gap-1.5">
+                    <i data-lucide="mic" class="w-4 h-4 text-blue-300"></i>
+                    <span><%= destaque.tema_pregador %></span>
+                  </span>
+                <% } %>
+                <span class="inline-flex items-center gap-1.5">
+                  <i data-lucide="user-check" class="w-4 h-4 text-emerald-300"></i>
+                  <span><%= destaque.totalConfirmados %> confirmado(s)</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <% if (meuPart) { %>
+                <form action="/jovens/eventos/<%= destaque.id %>/presenca" method="POST">
+                  <input type="hidden" name="status" value="<%= destaque.meuStatus === 'confirmado' ? 'ausente' : 'confirmado' %>" />
+                  <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer <%= destaque.meuStatus === 'confirmado' || destaque.meuStatus === 'presente' ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-white hover:bg-blue-50 text-slate-900' %>">
+                    <i data-lucide="<%= destaque.meuStatus === 'confirmado' || destaque.meuStatus === 'presente' ? 'check-circle-2' : 'hand' %>" class="w-4 h-4"></i>
+                    <span><%= destaque.meuStatus === 'confirmado' || destaque.meuStatus === 'presente' ? 'Presença Confirmada' : 'Confirmar Presença' %></span>
+                  </button>
+                </form>
+              <% } %>
+              <% if (podeLiderar) { %>
+                <button type="button" onclick="abrirModalPresenca(<%= destaque.id %>)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-sm font-semibold transition cursor-pointer">
+                  <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                  <span>Lista & Check-in</span>
+                </button>
+              <% } %>
+              <button type="button" onclick="compartilharEventoWhatsApp(<%= destaque.id %>)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition cursor-pointer">
+                <i data-lucide="share-2" class="w-4 h-4"></i>
+                <span>Convite WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      <% } %>
+
+      <!-- Grid principal: Programação (2/3) + Lateral (1/3) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Coluna Programação -->
+        <section class="lg:col-span-8 space-y-5">
+          <div class="ic-card p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-display text-lg font-bold text-slate-900">Programação da Juventude</h3>
+                <p class="text-xs text-slate-500">Cultos jovens, células, vigílias, acampamentos, ações sociais e confraternizações.</p>
+              </div>
+              <button type="button" onclick="compartilharProgramacaoMensal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition cursor-pointer self-start sm:self-auto">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                <span>Enviar agenda no WhatsApp</span>
+              </button>
+            </div>
+
+            <!-- Filtros por categoria -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="filtrarCategoria('todas', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition cursor-pointer">
+                Todas (<%= proxLista.length %>)
+              </button>
+              <% cats.forEach(c => { %>
+                <button type="button" onclick="filtrarCategoria('<%= c.key %>', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                  <%= c.label %>
+                </button>
+              <% }) %>
+            </div>
+
+            <!-- Lista de Próximos Eventos -->
+            <% if (proxLista.length === 0) { %>
+              <div class="py-12 text-center border border-dashed border-slate-200 rounded-2xl">
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+                  <i data-lucide="calendar-plus" class="w-6 h-6"></i>
+                </div>
+                <h4 class="font-display text-base font-bold text-slate-800">Nenhum evento agendado</h4>
+                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                  Crie a programação do Ministério de Jovens para que líderes e participantes acompanhem datas e confirmem presença.
+                </p>
+                <% if (podeLiderar) { %>
+                  <button type="button" onclick="abrirModalNovoEvento()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Criar primeiro evento</span>
+                  </button>
+                <% } %>
+              </div>
+            <% } else { %>
+              <div id="listaEventosJovens" class="space-y-3">
+                <% proxLista.forEach(ev => {
+                  const cat = catsMap[ev.categoria] || { label: 'Evento', badge: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'calendar' };
+                  const stEv = statusMap[ev.status] || { label: 'Confirmado', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+                %>
+                  <article class="evento-jovem-card p-4 rounded-xl border border-slate-200/90 hover:border-blue-300/80 bg-white transition flex flex-col sm:flex-row gap-4" data-cat="<%= ev.categoria %>">
+                    <!-- Badge Data -->
+                    <div class="w-16 h-16 rounded-xl bg-blue-50 border border-blue-100 flex flex-col items-center justify-center shrink-0">
+                      <span class="text-[10px] font-bold tracking-wider text-blue-600"><%= getMesCurto(ev.data_iso) %></span>
+                      <span class="font-display text-2xl font-bold text-slate-900 leading-none"><%= getDia(ev.data_iso) %></span>
+                    </div>
+
+                    <!-- Conteúdo -->
+                    <div class="flex-1 min-w-0 space-y-2">
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border <%= cat.badge %>">
+                              <i data-lucide="<%= cat.icon %>" class="w-3 h-3"></i>
+                              <span><%= cat.label %></span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border <%= stEv.badge %>">
+                              <%= stEv.label %>
+                            </span>
+                            <% if (ev.valor_inscricao != null && Number(ev.valor_inscricao) > 0) { %>
+                              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                R$ <%= Number(ev.valor_inscricao).toFixed(2).replace('.', ',') %>
+                              </span>
+                            <% } %>
+                          </div>
+                          <h4 class="font-display text-base font-bold text-slate-900"><%= ev.titulo %></h4>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="compartilharEventoWhatsApp(<%= ev.id %>)" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition cursor-pointer" title="Enviar convite no WhatsApp">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                          </button>
+                          <% if (podeLiderar) { %>
+                            <button type="button" onclick="abrirModalPresenca(<%= ev.id %>)" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer" title="Lista de presença / Check-in">
+                              <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="abrirModalEditarEvento(<%= ev.id %>)" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer" title="Editar evento">
+                              <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <form action="/jovens/eventos/<%= ev.id %>/excluir" method="POST" onsubmit="return confirm('Excluir o evento <%= ev.titulo %>?');">
+                              <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir evento">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                              </button>
+                            </form>
+                          <% } %>
+                        </div>
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                        <% if (ev.horario) { %>
+                          <span class="inline-flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span><%= ev.horario %></span>
+                          </span>
+                        <% } %>
+                        <% if (ev.local) { %>
+                          <span class="inline-flex items-center gap-1">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span><%= ev.local %></span>
+                          </span>
+                        <% } %>
+                        <% if (ev.tema_pregador) { %>
+                          <span class="inline-flex items-center gap-1">
+                            <i data-lucide="mic" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span><%= ev.tema_pregador %></span>
+                          </span>
+                        <% } %>
+                        <span class="inline-flex items-center gap-1 font-medium text-blue-700">
+                          <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                          <span><%= ev.totalConfirmados %> confirmado(s)</span>
+                        </span>
+                      </div>
+
+                      <% if (ev.descricao) { %>
+                        <p class="text-xs text-slate-500 leading-relaxed"><%= ev.descricao %></p>
+                      <% } %>
+
+                      <% if (meuPart) { %>
+                        <div class="pt-1">
+                          <form action="/jovens/eventos/<%= ev.id %>/presenca" method="POST" class="inline">
+                            <input type="hidden" name="status" value="<%= ev.meuStatus === 'confirmado' ? 'ausente' : 'confirmado' %>" />
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer <%= ev.meuStatus === 'confirmado' || ev.meuStatus === 'presente' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-blue-50 text-blue-700 hover:bg-blue-100' %>">
+                              <i data-lucide="<%= ev.meuStatus === 'confirmado' || ev.meuStatus === 'presente' ? 'check' : 'hand' %>" class="w-3.5 h-3.5"></i>
+                              <span><%= ev.meuStatus === 'confirmado' || ev.meuStatus === 'presente' ? 'Vou participar' : 'Confirmar presença' %></span>
+                            </button>
+                          </form>
+                        </div>
+                      <% } %>
+                    </div>
+                  </article>
+                <% }) %>
+              </div>
+            <% } %>
+
+            <!-- Histórico de eventos realizados -->
+            <% if (passLista.length > 0) { %>
+              <details class="pt-3 border-t border-slate-100">
+                <summary class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer select-none">
+                  Eventos anteriores / realizados (<%= passLista.length %>)
+                </summary>
+                <div class="mt-3 space-y-2">
+                  <% passLista.forEach(ev => { %>
+                    <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                      <div class="min-w-0">
+                        <p class="font-semibold text-slate-700 truncate"><%= ev.titulo %></p>
+                        <p class="text-slate-500"><%= fmtDataBR(ev.data_iso) %><%= ev.local ? ' • ' + ev.local : '' %> • <%= ev.totalPresentes %> presente(s)</p>
+                      </div>
+                      <% if (podeLiderar) { %>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="abrirModalPresenca(<%= ev.id %>)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-blue-600 font-medium cursor-pointer">Presenças</button>
+                          <form action="/jovens/eventos/<%= ev.id %>/excluir" method="POST" onsubmit="return confirm('Excluir evento do histórico?');">
+                            <button type="submit" class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                          </form>
+                        </div>
+                      <% } %>
+                    </div>
+                  <% }) %>
+                </div>
+              </details>
+            <% } %>
+          </div>
+        </section>
+
+        <!-- Coluna Lateral -->
+        <aside class="lg:col-span-4 space-y-5">
+          <!-- Palavra & Desafio da Semana -->
+          <div class="ic-card p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="book-open" class="w-4 h-4"></i>
+                </div>
+                <h3 class="font-display text-sm font-bold text-slate-900">Devocional & Desafio</h3>
+              </div>
+              <a href="/jovens/comunidade" class="text-xs font-semibold text-blue-600 hover:underline">Ver todos</a>
+            </div>
+
+            <% if (devocional) { %>
+              <div class="space-y-2.5">
+                <p class="font-display text-base font-bold text-slate-900"><%= devocional.titulo %></p>
+                <% if (devocional.versiculo_ref) { %>
+                  <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-blue-900">
+                    <p class="font-bold text-blue-700"><%= devocional.versiculo_ref %></p>
+                    <% if (devocional.versiculo_texto) { %>
+                      <p class="italic mt-0.5 text-slate-700">"<%= devocional.versiculo_texto %>"</p>
+                    <% } %>
+                  </div>
+                <% } %>
+                <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed"><%= devocional.reflexao %></p>
+                <% if (devocional.desafio_semana) { %>
+                  <div class="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900">
+                    <p class="font-bold uppercase tracking-wider text-[10px] text-amber-700 mb-0.5">Desafio da Semana</p>
+                    <p><%= devocional.desafio_semana %></p>
+                  </div>
+                <% } %>
+              </div>
+            <% } else { %>
+              <p class="text-xs text-slate-500">Nenhum devocional publicado ainda.</p>
+              <a href="/jovens/comunidade" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline">
+                <span>Publicar palavra ou pedido de oração</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </a>
+            <% } %>
+          </div>
+
+          <!-- Liderança do Ministério -->
+          <div class="ic-card p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <i data-lucide="shield" class="w-4 h-4"></i>
+                </div>
+                <h3 class="font-display text-sm font-bold text-slate-900">Liderança</h3>
+              </div>
+              <a href="/jovens/equipe" class="text-xs font-semibold text-blue-600 hover:underline">Gerenciar</a>
+            </div>
+
+            <% if (listaLideres.length === 0) { %>
+              <p class="text-xs text-slate-500">Nenhum líder definido ainda. Selecione membros da igreja em Líderes & Participantes.</p>
+            <% } else { %>
+              <div class="space-y-2.5">
+                <% listaLideres.slice(0, 6).forEach(l => {
+                  const pInfo = papeisMap[l.papel] || { label: 'Líder', badge: 'bg-blue-100 text-blue-700' };
+                %>
+                  <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        <%= (l.nome || 'L').trim().slice(0, 2).toUpperCase() %>
+                      </span>
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-900 truncate"><%= l.nome %></p>
+                        <p class="text-[11px] text-slate-500 truncate"><%= pInfo.label %><%= l.area_atuacao ? ' • ' + l.area_atuacao : '' %></p>
+                      </div>
+                    </div>
+                    <% if (l.telefone) { %>
+                      <a href="https://wa.me/55<%= String(l.telefone).replace(/\D/g, '') %>" target="_blank" class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition shrink-0" title="Chamar no WhatsApp">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                      </a>
+                    <% } %>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Aniversariantes dos Jovens no Mês -->
+          <div class="ic-card p-5 space-y-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="cake" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="font-display text-sm font-bold text-slate-900">Aniversariantes de <%= mesAtualNome %></h3>
+                <p class="text-[11px] text-slate-500">Jovens celebrando este mês</p>
+              </div>
+            </div>
+
+            <% if (listaAniv.length === 0) { %>
+              <p class="text-xs text-slate-500">Nenhum participante faz aniversário neste mês.</p>
+            <% } else { %>
+              <div class="space-y-2">
+                <% listaAniv.forEach(a => {
+                  const telDig = String(a.telefone || '').replace(/\D/g, '');
+                  const msgParabens = encodeURIComponent(`Feliz aniversário, ${a.nome}! O Ministério de Jovens da ${nomeIgreja || 'nossa igreja'} celebra a sua vida hoje. Que Deus abençoe muito o seu novo ano!`);
+                %>
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/50 border border-amber-200/60">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 font-display font-bold text-xs flex items-center justify-center shrink-0">
+                        <%= String(a.diaAniversario).padStart(2, '0') %>
+                      </span>
+                      <p class="text-xs font-semibold text-slate-800 truncate"><%= a.nome %></p>
+                    </div>
+                    <% if (telDig) { %>
+                      <a href="https://wa.me/55<%= telDig %>?text=<%= msgParabens %>" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition shrink-0">
+                        <i data-lucide="message-circle" class="w-3 h-3"></i>
+                        <span>Parabenizar</span>
+                      </a>
+                    <% } %>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <% if (podeLiderar) { %>
+    <!-- Modal Novo / Editar Evento -->
+    <div id="modalEventoJovem" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 overflow-y-auto">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 id="modalEvTitulo" class="font-display text-lg font-bold text-slate-900">Novo Evento da Juventude</h3>
+          <button type="button" onclick="fecharModalEvento()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="formEventoJovem" action="/jovens/eventos" method="POST" class="p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="evTitulo" class="ic-label">Título do evento <span class="text-blue-600">*</span></label>
+              <input id="evTitulo" name="titulo" required placeholder="Ex.: Culto Jovem - Noite de Adoração" class="ic-input" />
+            </div>
+
+            <div>
+              <label for="evCategoria" class="ic-label">Categoria</label>
+              <select id="evCategoria" name="categoria" class="ic-select">
+                <% cats.forEach(c => { %>
+                  <option value="<%= c.key %>"><%= c.label %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div>
+              <label for="evStatus" class="ic-label">Status</label>
+              <select id="evStatus" name="status" class="ic-select">
+                <% statusList.forEach(s => { %>
+                  <option value="<%= s.key %>"><%= s.label %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div>
+              <label for="evData" class="ic-label">Data <span class="text-blue-600">*</span></label>
+              <input id="evData" name="data_evento" type="date" required class="ic-input" />
+            </div>
+
+            <div>
+              <label for="evHorario" class="ic-label">Horário</label>
+              <input id="evHorario" name="horario" type="time" value="19:30" class="ic-input" />
+            </div>
+
+            <div>
+              <label for="evLocal" class="ic-label">Local</label>
+              <input id="evLocal" name="local" placeholder="Ex.: Templo Principal, Sítio Betel..." class="ic-input" />
+            </div>
+
+            <div>
+              <label for="evTema" class="ic-label">Tema / Pregador</label>
+              <input id="evTema" name="tema_pregador" placeholder="Ex.: Geração Eleita — Pr. Lucas" class="ic-input" />
+            </div>
+
+            <div>
+              <label for="evValor" class="ic-label">Valor de inscrição (opcional)</label>
+              <input id="evValor" name="valor_inscricao" type="number" step="0.01" min="0" placeholder="0,00 (deixe vazio se gratuito)" class="ic-input" />
+            </div>
+
+            <div class="flex items-end pb-2">
+              <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <input id="evDestaque" name="destaque" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                <span>Evento em destaque</span>
+              </label>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="evDescricao" class="ic-label">Descrição / Orientações</label>
+              <textarea id="evDescricao" name="descricao" rows="3" placeholder="Detalhes importantes, o que levar, programação do dia..." class="ic-textarea"></textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+            <button type="button" onclick="fecharModalEvento()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition cursor-pointer">Cancelar</button>
+            <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span id="modalEvBtn">Salvar Evento</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Lista de Presença / Check-in -->
+    <div id="modalPresenca" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+          <div>
+            <h3 id="modalPresencaTitulo" class="font-display text-lg font-bold text-slate-900">Lista de Presença</h3>
+            <p class="text-xs text-slate-500">Marque confirmações ou presença no dia do encontro.</p>
+          </div>
+          <button type="button" onclick="fecharModalPresenca()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div id="modalPresencaCorpo" class="p-5 overflow-y-auto space-y-2 flex-1"></div>
+      </div>
+    </div>
+  <% } %>
+
+  <script>
+    const EVENTOS_DATA = <%- JSON.stringify([...proxLista, ...passLista]) %>;
+    const PARTICIPANTES_DATA = <%- JSON.stringify(listaPart.map(p => ({ id: p.id, nome: p.nome, papel: p.papel }))) %>;
+    const NOME_IGREJA = <%- JSON.stringify(nomeIgreja || 'Nossa Igreja') %>;
+
+    function fmtDataJS(iso) {
+      if (!iso) return '';
+      const p = String(iso).slice(0, 10).split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function filtrarCategoria(cat, btn) {
+      document.querySelectorAll('.cat-pill').forEach(b => {
+        b.classList.remove('bg-blue-600', 'text-white');
+        b.classList.add('bg-slate-100', 'text-slate-600');
+      });
+      if (btn) {
+        btn.classList.remove('bg-slate-100', 'text-slate-600');
+        btn.classList.add('bg-blue-600', 'text-white');
+      }
+      document.querySelectorAll('.evento-jovem-card').forEach(card => {
+        const c = card.getAttribute('data-cat');
+        card.style.display = (cat === 'todas' || c === cat) ? '' : 'none';
+      });
+    }
+
+    function abrirModalNovoEvento() {
+      const m = document.getElementById('modalEventoJovem');
+      if (!m) return;
+      document.getElementById('modalEvTitulo').textContent = 'Novo Evento da Juventude';
+      document.getElementById('modalEvBtn').textContent = 'Salvar Evento';
+      document.getElementById('formEventoJovem').action = '/jovens/eventos';
+      document.getElementById('evTitulo').value = '';
+      document.getElementById('evCategoria').value = 'culto_jovem';
+      document.getElementById('evStatus').value = 'confirmado';
+      document.getElementById('evData').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('evHorario').value = '19:30';
+      document.getElementById('evLocal').value = '';
+      document.getElementById('evTema').value = '';
+      document.getElementById('evValor').value = '';
+      document.getElementById('evDestaque').checked = false;
+      document.getElementById('evDescricao').value = '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function abrirModalEditarEvento(id) {
+      const ev = EVENTOS_DATA.find(e => Number(e.id) === Number(id));
+      const m = document.getElementById('modalEventoJovem');
+      if (!ev || !m) return;
+      document.getElementById('modalEvTitulo').textContent = 'Editar Evento';
+      document.getElementById('modalEvBtn').textContent = 'Salvar Alterações';
+      document.getElementById('formEventoJovem').action = `/jovens/eventos/${ev.id}/editar`;
+      document.getElementById('evTitulo').value = ev.titulo || '';
+      document.getElementById('evCategoria').value = ev.categoria || 'culto_jovem';
+      document.getElementById('evStatus').value = ev.status || 'confirmado';
+      document.getElementById('evData').value = ev.data_iso || '';
+      document.getElementById('evHorario').value = ev.horario || '';
+      document.getElementById('evLocal').value = ev.local || '';
+      document.getElementById('evTema').value = ev.tema_pregador || '';
+      document.getElementById('evValor').value = ev.valor_inscricao != null ? ev.valor_inscricao : '';
+      document.getElementById('evDestaque').checked = Boolean(ev.destaque);
+      document.getElementById('evDescricao').value = ev.descricao || '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function fecharModalEvento() {
+      const m = document.getElementById('modalEventoJovem');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function abrirModalPresenca(eventoId) {
+      const ev = EVENTOS_DATA.find(e => Number(e.id) === Number(eventoId));
+      const m = document.getElementById('modalPresenca');
+      const corpo = document.getElementById('modalPresencaCorpo');
+      if (!ev || !m || !corpo) return;
+
+      document.getElementById('modalPresencaTitulo').textContent = `Presença — ${ev.titulo}`;
+      const mapaPr = {};
+      (ev.presencas || []).forEach(p => { mapaPr[Number(p.participante_id)] = p.status; });
+
+      if (PARTICIPANTES_DATA.length === 0) {
+        corpo.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">Nenhum participante cadastrado no Ministério de Jovens ainda. Cadastre em Líderes & Participantes.</p>';
+      } else {
+        corpo.innerHTML = PARTICIPANTES_DATA.map(p => {
+          const st = mapaPr[Number(p.id)] || '';
+          const btnClass = (val, activeCls) => st === val
+            ? activeCls
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border border-slate-200/80 bg-slate-50/50">
+              <span class="text-xs font-semibold text-slate-800">${p.nome}</span>
+              <div class="flex items-center gap-1.5">
+                <form action="/jovens/eventos/${ev.id}/presenca" method="POST" class="inline">
+                  <input type="hidden" name="participante_id" value="${p.id}" />
+                  <input type="hidden" name="status" value="confirmado" />
+                  <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${btnClass('confirmado', 'bg-blue-600 text-white')}">Confirmado</button>
+                </form>
+                <form action="/jovens/eventos/${ev.id}/presenca" method="POST" class="inline">
+                  <input type="hidden" name="participante_id" value="${p.id}" />
+                  <input type="hidden" name="status" value="presente" />
+                  <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${btnClass('presente', 'bg-emerald-600 text-white')}">Presente</button>
+                </form>
+                <form action="/jovens/eventos/${ev.id}/presenca" method="POST" class="inline">
+                  <input type="hidden" name="participante_id" value="${p.id}" />
+                  <input type="hidden" name="status" value="ausente" />
+                  <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${btnClass('ausente', 'bg-rose-600 text-white')}">Ausente</button>
+                </form>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function fecharModalPresenca() {
+      const m = document.getElementById('modalPresenca');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function compartilharEventoWhatsApp(id) {
+      const ev = EVENTOS_DATA.find(e => Number(e.id) === Number(id));
+      if (!ev) return;
+      const linhas = [
+        `*MINISTÉRIO DE JOVENS — ${NOME_IGREJA}*`,
+        ``,
+        `*${ev.titulo}*`,
+        `Data: ${fmtDataJS(ev.data_iso)}${ev.horario ? ' às ' + ev.horario : ''}`
+      ];
+      if (ev.local) linhas.push(`Local: ${ev.local}`);
+      if (ev.tema_pregador) linhas.push(`Tema / Palavra: ${ev.tema_pregador}`);
+      if (ev.valor_inscricao != null && Number(ev.valor_inscricao) > 0) {
+        linhas.push(`Inscrição: R$ ${Number(ev.valor_inscricao).toFixed(2).replace('.', ',')}`);
+      }
+      if (ev.descricao) linhas.push('', ev.descricao);
+      linhas.push('', 'Convide um amigo e venha estar conosco!');
+      window.open('https://wa.me/?text=' + encodeURIComponent(linhas.join('\n')), '_blank');
+    }
+
+    function compartilharProgramacaoMensal() {
+      const futuros = EVENTOS_DATA.filter(e => !e.passado && e.status !== 'cancelado').slice(0, 8);
+      if (futuros.length === 0) {
+        alert('Não há eventos futuros cadastrados para compartilhar.');
+        return;
+      }
+      const linhas = [`*PROGRAMAÇÃO — MINISTÉRIO DE JOVENS (${NOME_IGREJA})*`, ''];
+      futuros.forEach(ev => {
+        linhas.push(`• *${fmtDataJS(ev.data_iso)}${ev.horario ? ' ' + ev.horario : ''}* — ${ev.titulo}${ev.local ? ' (' + ev.local + ')' : ''}`);
+      });
+      linhas.push('', 'Participe e convide outros jovens!');
+      window.open('https://wa.me/?text=' + encodeURIComponent(linhas.join('\n')), '_blank');
+    }
+  </script>
+
+<%- include('../partials/footer_modern') %>

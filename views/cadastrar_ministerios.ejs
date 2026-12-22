@@ -1,0 +1,52 @@
+<%- include('partials/head_modern', { pageTitle: 'Cadastrar Ministério' }) %>
+<%
+  const lista = typeof ministerios !== 'undefined' && Array.isArray(ministerios) ? ministerios : [];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'ministerios' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Cadastrar Ministério' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-3xl w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Novo Ministério</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Cadastre um novo ministério ou departamento da igreja.</p>
+        </div>
+        <a href="/ministerios" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Voltar</span>
+        </a>
+      </div>
+
+      <form action="/ministerios" method="POST" class="ic-card p-6 sm:p-8 space-y-5">
+        <div>
+          <label for="nome" class="ic-label">Nome do ministério <span class="text-blue-600">*</span></label>
+          <input id="nome" type="text" name="nome" placeholder="Ex.: Louvor, Infantil, Jovens" required class="ic-input" />
+        </div>
+        <div>
+          <label for="descricao" class="ic-label">Descrição (opcional)</label>
+          <textarea id="descricao" name="descricao" rows="3" placeholder="Objetivo e atuação do ministério" class="ic-textarea"></textarea>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <a href="/ministerios" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition">Cancelar</a>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">Salvar Ministério</button>
+        </div>
+      </form>
+
+      <% if (lista.length > 0) { %>
+        <div class="ic-card p-6">
+          <h3 class="font-display text-sm font-bold text-slate-900 mb-3">Ministérios já cadastrados</h3>
+          <div class="flex flex-wrap gap-2">
+            <% lista.forEach(m => { %>
+              <span class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700"><%= m.nome %></span>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </main>
+  </div>
+
+<%- include('partials/footer_modern') %>

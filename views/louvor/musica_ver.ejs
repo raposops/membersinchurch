@@ -1,0 +1,255 @@
+<%- include('../partials/head_modern', { pageTitle: musica.titulo }) %>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'louvor', nomeIgreja }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Cifra & Ensaio' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-5xl w-full mx-auto space-y-5 animate-fade-up">
+      <!-- Top Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <a href="/louvor/musicas" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline mb-1.5">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Voltar ao repertório</span>
+          </a>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900"><%= musica.titulo %></h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            <%= musica.artista || 'Artista não informado' %>
+            <% if (musica.bpm) { %> · <span class="font-semibold text-slate-700"><%= musica.bpm %> BPM</span><% } %>
+            <% if (musica.compasso) { %> · <%= musica.compasso %><% } %>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <% if (musica.arquivo_cifra) { %>
+            <a href="/louvor/musicas/<%= musica.id %>/baixar" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Baixar Arquivo (<%= musica.arquivo_cifra_nome ? musica.arquivo_cifra_nome.split('.').pop().toUpperCase() : 'CIFRA' %>)</span>
+            </a>
+          <% } %>
+
+          <a id="btnBaixarPdf" href="/louvor/musicas/<%= musica.id %>/baixar?formato=pdf&semitons=0" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm shadow-blue-600/20 transition">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Baixar Cifra PDF</span>
+          </a>
+
+          <% if (musica.link_video) { %>
+            <a href="<%= musica.link_video %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 transition">
+              <i data-lucide="play-circle" class="w-4 h-4 text-rose-500"></i>
+              <span>Vídeo</span>
+            </a>
+          <% } %>
+
+          <% if (musica.link_cifra) { %>
+            <a href="<%= musica.link_cifra %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 transition">
+              <i data-lucide="external-link" class="w-4 h-4 text-blue-600"></i>
+              <span>Link Cifra</span>
+            </a>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Ferramentas de Ensaio (Transpositor, Fonte, Metrônomo) -->
+      <div class="ic-card p-4 flex flex-wrap items-center justify-between gap-4">
+        <!-- Transpositor -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Tom:</span>
+          <button type="button" onclick="transpor(-1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">−</button>
+          <span id="tomDisplay" class="min-w-[44px] text-center px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-display font-bold text-sm">
+            <%= tomInicial || musica.tom || 'Orig.' %>
+          </span>
+          <button type="button" onclick="transpor(1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">+</button>
+          <button type="button" onclick="resetarTom()" class="text-xs text-slate-500 hover:text-blue-600 font-medium ml-1 cursor-pointer">Resetar</button>
+        </div>
+
+        <!-- Fonte -->
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Fonte:</span>
+          <button type="button" onclick="ajustarFonte(-1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">A−</button>
+          <button type="button" onclick="ajustarFonte(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">A+</button>
+        </div>
+
+        <!-- Metrônomo -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Metrônomo:</span>
+          <input id="bpmInput" type="number" min="40" max="220" value="<%= musica.bpm || 72 %>" class="w-16 h-8 px-2 text-center text-xs font-bold rounded-lg border border-slate-200 text-slate-800" />
+          <button type="button" id="btnMetronomo" onclick="toggleMetronomo()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer">
+            <span id="pulseDot" class="w-2 h-2 rounded-full bg-indigo-400"></span>
+            <span id="metronomoLabel">Iniciar</span>
+          </button>
+        </div>
+      </div>
+
+      <% if (musica.observacoes) { %>
+        <div class="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs sm:text-sm flex items-start gap-2.5">
+          <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+          <div><strong class="font-semibold">Notas de arranjo:</strong> <%= musica.observacoes %></div>
+        </div>
+      <% } %>
+
+      <!-- Conteúdo da Cifra -->
+      <div class="ic-card p-6 sm:p-8">
+        <% if (musica.cifra_texto && musica.cifra_texto.trim()) { %>
+          <pre id="cifraContainer" class="font-mono text-sm leading-7 text-slate-800 whitespace-pre-wrap overflow-x-auto select-text"></pre>
+        <% } else if (musica.arquivo_cifra) { %>
+          <div class="text-center py-8 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+              <i data-lucide="file-text" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="font-display text-base font-bold text-slate-900">Cifra disponível em anexo</p>
+              <p class="text-sm text-slate-500 mt-1"><%= musica.arquivo_cifra_nome || 'Arquivo de cifra' %></p>
+            </div>
+            <% if (musica.arquivo_cifra.toLowerCase().endsWith('.pdf')) { %>
+              <iframe src="<%= musica.arquivo_cifra %>" class="w-full h-[65vh] rounded-xl border border-slate-200 mt-4"></iframe>
+            <% } else { %>
+              <a href="/louvor/musicas/<%= musica.id %>/baixar" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Baixar Arquivo da Cifra</span>
+              </a>
+            <% } %>
+          </div>
+        <% } else { %>
+          <div class="text-center py-10 text-slate-400">
+            <i data-lucide="file-music" class="w-8 h-8 mx-auto mb-2 opacity-60"></i>
+            <p class="text-sm font-medium text-slate-600">Nenhuma cifra em texto ou arquivo anexado ainda.</p>
+            <% if (musica.link_cifra) { %>
+              <a href="<%= musica.link_cifra %>" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline">
+                <span>Abrir cifra no link externo</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              </a>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const cifraOriginal = <%- JSON.stringify(musica.cifra_texto || '') %>;
+    const tomOriginal = <%- JSON.stringify(musica.tom || '') %>;
+    const musicaId = <%= musica.id %>;
+    let semitons = 0;
+    let fontSize = 14;
+
+    const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const FLAT_MAP = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' };
+
+    function transporNota(nota, delta) {
+      const norm = FLAT_MAP[nota] || nota;
+      const idx = SHARPS.indexOf(norm);
+      if (idx === -1) return nota;
+      return SHARPS[(idx + delta + 120) % 12];
+    }
+
+    function ehLinhaDeAcordes(linha) {
+      const trimmed = linha.trim();
+      if (!trimmed) return false;
+      const tokens = trimmed.split(/\s+/);
+      const re = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\([#b0-9,+]+\))?(\/[A-G][#b]?)?$/;
+      const hits = tokens.filter(t => re.test(t)).length;
+      return hits > 0 && hits / tokens.length >= 0.6;
+    }
+
+    function transporLinha(linha, delta) {
+      if (!ehLinhaDeAcordes(linha)) return linha;
+      return linha.replace(/(^|\s)([A-G][#b]?)((?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\([#b0-9,+]+\))?)(?:\/([A-G][#b]?))?(?=\s|$)/g,
+        (_, lead, root, suf, bass) => {
+          const r = transporNota(root, delta);
+          const b = bass ? '/' + transporNota(bass, delta) : '';
+          return `${lead}${r}${suf}${b}`;
+        }
+      );
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderCifra() {
+      const el = document.getElementById('cifraContainer');
+      const tomEl = document.getElementById('tomDisplay');
+      const btnPdf = document.getElementById('btnBaixarPdf');
+
+      const tomAtual = tomOriginal ? transporLinha(tomOriginal, semitons) : (semitons === 0 ? 'Orig.' : (semitons > 0 ? '+' + semitons : '' + semitons));
+      if (tomEl) tomEl.textContent = tomAtual;
+      if (btnPdf) btnPdf.href = `/louvor/musicas/${musicaId}/baixar?formato=pdf&semitons=${semitons}`;
+
+      if (!el || !cifraOriginal) return;
+      const html = cifraOriginal.split(/\r?\n/).map(linha => {
+        if (ehLinhaDeAcordes(linha)) {
+          return `<span class="text-blue-700 font-bold">${escapeHtml(transporLinha(linha, semitons))}</span>`;
+        }
+        return escapeHtml(linha);
+      }).join('\n');
+      el.innerHTML = html;
+      el.style.fontSize = fontSize + 'px';
+    }
+
+    function transpor(delta) {
+      semitons = (semitons + delta);
+      if (semitons > 11) semitons -= 12;
+      if (semitons < -11) semitons += 12;
+      renderCifra();
+    }
+
+    function resetarTom() {
+      semitons = 0;
+      renderCifra();
+    }
+
+    function ajustarFonte(delta) {
+      fontSize = Math.min(22, Math.max(11, fontSize + delta));
+      const el = document.getElementById('cifraContainer');
+      if (el) el.style.fontSize = fontSize + 'px';
+    }
+
+    // Metrônomo Web Audio
+    let metroTimer = null;
+    let audioCtx = null;
+    let beatCount = 0;
+
+    function playClick(accent) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.value = accent ? 1000 : 750;
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.06);
+
+      const dot = document.getElementById('pulseDot');
+      if (dot) {
+        dot.classList.add('scale-150', accent ? 'bg-blue-600' : 'bg-indigo-500');
+        setTimeout(() => dot.classList.remove('scale-150', 'bg-blue-600', 'bg-indigo-500'), 90);
+      }
+    }
+
+    function toggleMetronomo() {
+      const label = document.getElementById('metronomoLabel');
+      if (metroTimer) {
+        clearInterval(metroTimer);
+        metroTimer = null;
+        label.textContent = 'Iniciar';
+        return;
+      }
+      const bpm = Math.min(220, Math.max(40, parseInt(document.getElementById('bpmInput').value, 10) || 72));
+      beatCount = 0;
+      playClick(true);
+      beatCount++;
+      metroTimer = setInterval(() => {
+        playClick(beatCount % 4 === 0);
+        beatCount++;
+      }, Math.round(60000 / bpm));
+      label.textContent = 'Parar';
+    }
+
+    document.addEventListener('DOMContentLoaded', renderCifra);
+  </script>
+
+<%- include('../partials/footer_modern') %>

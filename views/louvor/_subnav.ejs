@@ -1,0 +1,26 @@
+<%
+  const tab = typeof activeTab !== 'undefined' ? activeTab : 'painel';
+%>
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200/80">
+  <div class="inline-flex items-center p-1 rounded-xl bg-slate-200/60 border border-slate-200/80 self-start overflow-x-auto max-w-full">
+    <a href="/louvor" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition <%= tab === 'painel' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900' %>">
+      <i data-lucide="calendar-days" class="w-4 h-4"></i>
+      <span>Cultos & Escalas</span>
+    </a>
+    <a href="/louvor/musicas" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition <%= tab === 'musicas' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900' %>">
+      <i data-lucide="list-music" class="w-4 h-4"></i>
+      <span>Repertório & Cifras</span>
+    </a>
+    <a href="/louvor/equipe" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition <%= tab === 'equipe' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900' %>">
+      <i data-lucide="users" class="w-4 h-4"></i>
+      <span>Equipe</span>
+    </a>
+  </div>
+
+  <% if (isLiderLouvor) { %>
+    <a href="/louvor/setlist/novo" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition self-start sm:self-auto">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Novo Culto / Setlist</span>
+    </a>
+  <% } %>
+</div>

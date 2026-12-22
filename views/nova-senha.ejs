@@ -1,0 +1,91 @@
+<%- include('partials/head_modern', { pageTitle: 'Redefinir Senha' }) %>
+<body class="auth-canvas min-h-screen flex flex-col items-center justify-center px-5 py-10">
+
+  <main class="w-full max-w-[390px] animate-fade-up">
+    <!-- Brand -->
+    <div class="flex flex-col items-center text-center mb-8">
+      <%- include('partials/brand_logo', { isCompact: false, withTagline: true }) %>
+    </div>
+
+    <div class="mb-6 text-center">
+      <h1 class="font-display text-xl font-bold text-slate-900">Criar nova senha</h1>
+      <p class="mt-1.5 text-sm text-slate-500">
+        Escolha uma nova senha segura para acessar sua conta.
+      </p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="mb-5 flex items-start gap-2.5 px-3.5 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+        <i data-lucide="alert-circle" class="w-4 h-4 mt-0.5 shrink-0"></i>
+        <span><%= error %></span>
+      </div>
+    <% } %>
+
+    <% if (typeof success !== 'undefined' && success) { %>
+      <div class="mb-5 flex items-start gap-2.5 px-3.5 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">
+        <i data-lucide="check-circle-2" class="w-4 h-4 mt-0.5 shrink-0"></i>
+        <span><%= success %></span>
+      </div>
+    <% } %>
+
+    <% if (typeof token !== 'undefined' && token) { %>
+      <form method="POST" action="/nova-senha/<%= token %>" class="space-y-4">
+        <div>
+          <label for="senha" class="block text-sm font-medium text-slate-600 mb-1.5">
+            Nova senha <span class="text-blue-600">*</span>
+          </label>
+          <div class="relative">
+            <input
+              id="senha"
+              type="password"
+              name="senha"
+              placeholder="Digite sua nova senha"
+              autocomplete="new-password"
+              required
+              class="ic-input pr-11"
+            />
+            <button
+              type="button"
+              onclick="togglePassword('senha', this)"
+              class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-700 transition"
+              aria-label="Mostrar ou ocultar senha"
+            >
+              <i data-lucide="eye" class="w-[18px] h-[18px]"></i>
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full h-12 mt-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-[15px] shadow-sm shadow-blue-600/20 transition cursor-pointer"
+        >
+          Redefinir senha
+        </button>
+      </form>
+    <% } %>
+
+    <div class="mt-8 pt-6 border-t border-slate-200/80 text-center">
+      <a href="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Voltar ao login</span>
+      </a>
+    </div>
+  </main>
+
+  <script>
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      btn.innerHTML = isPassword
+        ? '<i data-lucide="eye-off" class="w-[18px] h-[18px]"></i>'
+        : '<i data-lucide="eye" class="w-[18px] h-[18px]"></i>';
+      if (window.lucide) window.lucide.createIcons();
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

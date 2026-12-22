@@ -1,0 +1,373 @@
+<%- include('partials/head_modern', { pageTitle: 'Dados da Igreja' }) %>
+<%
+  const ig = igreja || {};
+  const tipoAtual = ig.igreja_tipo === 'filial' ? 'filial' : 'sede';
+  const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('partials/sidebar_modern', { activePage: 'igreja' }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar_modern', { pageTitle: 'Dados da Igreja' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-4xl w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Dados da Igreja</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Mantenha as informações institucionais, contato e endereço sempre atualizados.</p>
+        </div>
+        <a href="/dashboard" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition self-start sm:self-auto">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Voltar ao Dashboard</span>
+        </a>
+      </div>
+
+      <% if (typeof msg !== 'undefined' && msg) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span><%= msg %></span>
+        </div>
+      <% } %>
+      <% if (typeof err !== 'undefined' && err) { %>
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span><%= err %></span>
+        </div>
+      <% } %>
+
+      <form action="/igreja/configuracoes" method="POST" enctype="multipart/form-data" class="space-y-6">
+        <!-- Seção 1: Identidade Institucional -->
+        <section class="ic-card p-6 sm:p-8 space-y-5">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="church" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Identidade da Igreja</h3>
+              <p class="text-xs text-slate-500">Nome exibido no painel, tipo de unidade, CNPJ e liderança.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="md:col-span-2">
+              <label for="nome_igreja" class="ic-label">Nome da Igreja <span class="text-blue-600">*</span></label>
+              <input
+                id="nome_igreja"
+                type="text"
+                name="nome_igreja"
+                required
+                value="<%= ig.nome_igreja || '' %>"
+                placeholder="Ex.: Igreja Batista Central"
+                class="ic-input"
+              />
+            </div>
+
+            <!-- Sede ou Filial -->
+            <div class="md:col-span-2">
+              <span class="ic-label">Classificação da Unidade <span class="text-blue-600">*</span></span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition bg-white hover:border-blue-300 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/40">
+                  <input type="radio" name="igreja_tipo" value="sede" <%= tipoAtual === 'sede' ? 'checked' : '' %> onchange="toggleSedeField()" class="mt-0.5 accent-blue-600 w-4 h-4" />
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">Igreja Sede</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Unidade principal / matriz da denominação.</p>
+                  </div>
+                </label>
+
+                <label class="flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition bg-white hover:border-indigo-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/40">
+                  <input type="radio" name="igreja_tipo" value="filial" <%= tipoAtual === 'filial' ? 'checked' : '' %> onchange="toggleSedeField()" class="mt-0.5 accent-indigo-600 w-4 h-4" />
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">Igreja Filial / Congregação</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Unidade vinculada a uma igreja sede.</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Campo condicional: Nome da Igreja Sede -->
+            <div id="campoSedeNome" class="md:col-span-2 <%= tipoAtual === 'filial' ? '' : 'hidden' %>">
+              <label for="igreja_sede_nome" class="ic-label">Nome da Igreja Sede (Matriz)</label>
+              <input
+                id="igreja_sede_nome"
+                type="text"
+                name="igreja_sede_nome"
+                value="<%= ig.igreja_sede_nome || '' %>"
+                placeholder="Ex.: Sede Central - Porto Alegre"
+                class="ic-input"
+              />
+            </div>
+
+            <div>
+              <label for="igreja_cnpj" class="ic-label">CNPJ</label>
+              <input
+                id="igreja_cnpj"
+                type="text"
+                name="igreja_cnpj"
+                value="<%= ig.igreja_cnpj || '' %>"
+                placeholder="00.000.000/0000-00"
+                maxlength="18"
+                oninput="formatarCNPJ(this)"
+                class="ic-input"
+              />
+            </div>
+
+            <div>
+              <label for="igreja_pastor_titular" class="ic-label">Pastor Titular / Responsável</label>
+              <input
+                id="igreja_pastor_titular"
+                type="text"
+                name="igreja_pastor_titular"
+                value="<%= ig.igreja_pastor_titular || '' %>"
+                placeholder="Ex.: Pr. João Silva"
+                class="ic-input"
+              />
+            </div>
+
+            <!-- Logo da Igreja -->
+            <div class="md:col-span-2 pt-3 border-t border-slate-100">
+              <label class="ic-label">Logotipo / Brasão da Igreja (opcional)</label>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                <% if (ig.igreja_logo) { %>
+                  <img src="<%= ig.igreja_logo %>" alt="Logo da Igreja" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0" />
+                <% } else { %>
+                  <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="church" class="w-7 h-7"></i>
+                  </div>
+                <% } %>
+                <div class="flex-1 space-y-2">
+                  <input type="file" name="igreja_logo" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+                  <% if (ig.igreja_logo) { %>
+                    <label class="inline-flex items-center gap-1.5 text-xs text-rose-600 font-medium cursor-pointer">
+                      <input type="checkbox" name="remover_logo" value="1" class="accent-rose-600" />
+                      <span>Remover logotipo atual</span>
+                    </label>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 2: Contato -->
+        <section class="ic-card p-6 sm:p-8 space-y-5">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="phone" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Contato & Canais Oficiais</h3>
+              <p class="text-xs text-slate-500">Telefones, e-mail da secretaria e redes sociais.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div>
+              <label for="igreja_telefone" class="ic-label">Telefone / WhatsApp</label>
+              <input
+                id="igreja_telefone"
+                type="text"
+                name="igreja_telefone"
+                value="<%= ig.igreja_telefone || '' %>"
+                placeholder="(51) 99999-9999"
+                class="ic-input"
+              />
+            </div>
+
+            <div>
+              <label for="igreja_email" class="ic-label">E-mail da Igreja</label>
+              <input
+                id="igreja_email"
+                type="email"
+                name="igreja_email"
+                value="<%= ig.igreja_email || '' %>"
+                placeholder="contato@suaigreja.com.br"
+                class="ic-input"
+              />
+            </div>
+
+            <div>
+              <label for="igreja_site" class="ic-label">Site ou Instagram</label>
+              <input
+                id="igreja_site"
+                type="text"
+                name="igreja_site"
+                value="<%= ig.igreja_site || '' %>"
+                placeholder="@suaigreja ou https://..."
+                class="ic-input"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 3: Endereço -->
+        <section class="ic-card p-6 sm:p-8 space-y-5">
+          <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="map-pin" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Endereço</h3>
+              <p class="text-xs text-slate-500">Digite o CEP para preencher automaticamente ou informe manualmente.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div class="sm:col-span-4">
+              <label for="igreja_cep" class="ic-label">CEP</label>
+              <div class="flex gap-2">
+                <input
+                  id="igreja_cep"
+                  type="text"
+                  name="igreja_cep"
+                  value="<%= ig.igreja_cep || '' %>"
+                  placeholder="00000-000"
+                  maxlength="9"
+                  oninput="formatarCEP(this)"
+                  class="ic-input flex-1"
+                />
+                <button type="button" onclick="buscarCEP()" class="h-[46px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer shrink-0" title="Buscar endereço pelo CEP">
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p id="cepStatus" class="text-[11px] text-slate-400 mt-1 hidden"></p>
+            </div>
+
+            <div class="sm:col-span-6">
+              <label for="igreja_endereco" class="ic-label">Endereço (Rua / Avenida)</label>
+              <input
+                id="igreja_endereco"
+                type="text"
+                name="igreja_endereco"
+                value="<%= ig.igreja_endereco || '' %>"
+                placeholder="Ex.: Av. Principal"
+                class="ic-input"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="igreja_numero" class="ic-label">Número</label>
+              <input
+                id="igreja_numero"
+                type="text"
+                name="igreja_numero"
+                value="<%= ig.igreja_numero || '' %>"
+                placeholder="123"
+                class="ic-input"
+              />
+            </div>
+
+            <div class="sm:col-span-4">
+              <label for="igreja_complemento" class="ic-label">Complemento</label>
+              <input
+                id="igreja_complemento"
+                type="text"
+                name="igreja_complemento"
+                value="<%= ig.igreja_complemento || '' %>"
+                placeholder="Sala, bloco, anexo..."
+                class="ic-input"
+              />
+            </div>
+
+            <div class="sm:col-span-4">
+              <label for="igreja_bairro" class="ic-label">Bairro</label>
+              <input
+                id="igreja_bairro"
+                type="text"
+                name="igreja_bairro"
+                value="<%= ig.igreja_bairro || '' %>"
+                placeholder="Centro"
+                class="ic-input"
+              />
+            </div>
+
+            <div class="sm:col-span-3">
+              <label for="igreja_cidade" class="ic-label">Cidade</label>
+              <input
+                id="igreja_cidade"
+                type="text"
+                name="igreja_cidade"
+                value="<%= ig.igreja_cidade || '' %>"
+                placeholder="Cidade"
+                class="ic-input"
+              />
+            </div>
+
+            <div class="sm:col-span-1">
+              <label for="igreja_estado" class="ic-label">UF</label>
+              <select id="igreja_estado" name="igreja_estado" class="ic-select px-2">
+                <option value="">--</option>
+                <% UFS.forEach(uf => { %>
+                  <option value="<%= uf %>" <%= (ig.igreja_estado || '') === uf ? 'selected' : '' %>><%= uf %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Actions -->
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+          <a href="/dashboard" class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition">
+            Cancelar
+          </a>
+          <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Salvar Dados da Igreja</span>
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    function toggleSedeField() {
+      const filial = document.querySelector('input[name="igreja_tipo"][value="filial"]')?.checked;
+      const box = document.getElementById('campoSedeNome');
+      if (box) box.classList.toggle('hidden', !filial);
+    }
+
+    function formatarCNPJ(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 14);
+      v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+      v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+      v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+      v = v.replace(/(\d{4})(\d)/, '$1-$2');
+      input.value = v;
+    }
+
+    function formatarCEP(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 8);
+      if (v.length > 5) v = v.slice(0, 5) + '-' + v.slice(5);
+      input.value = v;
+      if (v.replace(/\D/g, '').length === 8) buscarCEP();
+    }
+
+    async function buscarCEP() {
+      const cepEl = document.getElementById('igreja_cep');
+      const statusEl = document.getElementById('cepStatus');
+      const cep = (cepEl?.value || '').replace(/\D/g, '');
+      if (cep.length !== 8) return;
+
+      statusEl.textContent = 'Buscando endereço...';
+      statusEl.classList.remove('hidden');
+
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const data = await res.json();
+        if (data.erro) {
+          statusEl.textContent = 'CEP não encontrado.';
+          return;
+        }
+        if (data.logradouro) document.getElementById('igreja_endereco').value = data.logradouro;
+        if (data.bairro) document.getElementById('igreja_bairro').value = data.bairro;
+        if (data.localidade) document.getElementById('igreja_cidade').value = data.localidade;
+        if (data.uf) document.getElementById('igreja_estado').value = data.uf;
+        statusEl.textContent = 'Endereço preenchido automaticamente.';
+      } catch (e) {
+        statusEl.textContent = 'Não foi possível consultar o CEP agora.';
+      }
+    }
+  </script>
+
+<%- include('partials/footer_modern') %>

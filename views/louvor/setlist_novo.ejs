@@ -1,0 +1,65 @@
+<%- include('../partials/head_modern', { pageTitle: 'Novo Culto / Setlist' }) %>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'louvor', nomeIgreja }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Novo Culto / Setlist' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-3xl w-full mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-slate-900">Agendar Culto & Setlist</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Defina a data do culto e do ensaio — na próxima tela você escolhe as músicas e escala a equipe.</p>
+        </div>
+        <a href="/louvor" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium border border-slate-200 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Voltar</span>
+        </a>
+      </div>
+
+      <form action="/louvor/setlist/novo" method="POST" class="ic-card p-6 sm:p-8 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="sm:col-span-2">
+            <label for="titulo_culto" class="ic-label">Nome do Culto <span class="text-blue-600">*</span></label>
+            <input id="titulo_culto" type="text" name="titulo_culto" required value="Culto de Domingo" placeholder="Ex.: Culto de Celebração, Culto de Jovens, Santa Ceia" class="ic-input" />
+          </div>
+
+          <div>
+            <label for="data_culto" class="ic-label">Data do culto <span class="text-blue-600">*</span></label>
+            <input id="data_culto" type="date" name="data_culto" required class="ic-input" />
+          </div>
+
+          <div>
+            <label for="horario_culto" class="ic-label">Horário do culto</label>
+            <input id="horario_culto" type="time" name="horario_culto" value="19:00" class="ic-input" />
+          </div>
+
+          <div>
+            <label for="data_ensaio" class="ic-label">Data e hora do ensaio (opcional)</label>
+            <input id="data_ensaio" type="datetime-local" name="data_ensaio" class="ic-input" />
+          </div>
+
+          <div>
+            <label for="tema_pregacao" class="ic-label">Tema / Direcionamento espiritual</label>
+            <input id="tema_pregacao" type="text" name="tema_pregacao" placeholder="Ex.: Gratidão e Adoração" class="ic-input" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="observacoes" class="ic-label">Observações para a equipe</label>
+            <textarea id="observacoes" name="observacoes" rows="3" placeholder="Ex.: Chegar 40 min antes para passagem de som, vestimenta..." class="ic-textarea"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex justify-end gap-3">
+          <a href="/louvor" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-200 transition">Cancelar</a>
+          <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+            <span>Criar e Montar Setlist</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+<%- include('../partials/footer_modern') %>

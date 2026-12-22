@@ -1,0 +1,278 @@
+<%- include('../partials/head_modern', { pageTitle: setlist.titulo_culto || 'Culto' }) %>
+<%
+  const dataFmt = setlist.data_culto
+    ? new Date(setlist.data_culto).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : '';
+  const ensaioFmt = setlist.data_ensaio
+    ? new Date(setlist.data_ensaio).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    : null;
+  const esc = Array.isArray(escala) ? escala : [];
+
+  // Monta mensagem formatada pronta para WhatsApp da equipe
+  let linhasWpp = [];
+  linhasWpp.push(`*${(setlist.titulo_culto || 'Culto').toUpperCase()}*`);
+  linhasWpp.push(`Data: ${dataFmt}${setlist.horario_culto ? ' às ' + setlist.horario_culto : ''}`);
+  if (ensaioFmt) linhasWpp.push(`Ensaio: ${ensaioFmt}`);
+  if (setlist.tema_pregacao) linhasWpp.push(`Tema: ${setlist.tema_pregacao}`);
+  linhasWpp.push('');
+  linhasWpp.push('*EQUIPE ESCALADA:*');
+  if (esc.length === 0) {
+    linhasWpp.push('- A definir');
+  } else {
+    esc.forEach(e => {
+      const st = e.status === 'confirmado' ? ' (OK)' : (e.status === 'indisponivel' ? ' (Indisponível)' : '');
+      linhasWpp.push(`- ${e.funcao_culto}: ${e.nome}${st}`);
+    });
+  }
+  linhasWpp.push('');
+  linhasWpp.push('*ORDEM DE EXECUÇÃO:*');
+  let numWpp = 1;
+  MOMENTOS.forEach(mom => {
+    const itens = (musicasPorMomento && musicasPorMomento[mom.key]) || [];
+    if (itens.length > 0) {
+      linhasWpp.push(`\n_${mom.label}_`);
+      itens.forEach(item => {
+        const tom = item.tom_culto || item.tom_padrao;
+        linhasWpp.push(`${numWpp}. ${item.titulo}${tom ? ' [Tom ' + tom + ']' : ''}${item.bpm ? ' (' + item.bpm + ' BPM)' : ''}`);
+        if (item.link_video) linhasWpp.push(`   Vídeo: ${item.link_video}`);
+        numWpp++;
+      });
+    }
+  });
+  if (setlist.observacoes) {
+    linhasWpp.push('');
+    linhasWpp.push(`*Obs.:* ${setlist.observacoes}`);
+  }
+  const textoWhatsapp = linhasWpp.join('\n');
+%>
+<body class="bg-[#f7f9fc] text-slate-900 min-h-screen flex">
+
+  <%- include('../partials/sidebar_modern', { activePage: 'louvor', nomeIgreja }) %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('../partials/topbar_modern', { pageTitle: 'Escala & Setlist' }) %>
+
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[1440px] w-full mx-auto space-y-6 animate-fade-up">
+      <!-- Header do Culto -->
+      <div class="ic-card p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div>
+          <a href="/louvor" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline mb-2">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Voltar ao Louvor</span>
+          </a>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900"><%= setlist.titulo_culto || 'Culto' %></h2>
+          <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600">
+            <span class="inline-flex items-center gap-1.5 capitalize">
+              <i data-lucide="calendar" class="w-4 h-4 text-blue-600"></i>
+              <span><%= dataFmt %><%= setlist.horario_culto ? ' · ' + setlist.horario_culto : '' %></span>
+            </span>
+            <% if (ensaioFmt) { %>
+              <span class="inline-flex items-center gap-1.5 text-indigo-700 font-medium">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+                <span>Ensaio: <%= ensaioFmt %></span>
+              </span>
+            <% } %>
+          </div>
+          <% if (setlist.tema_pregacao) { %>
+            <p class="mt-2 text-xs text-slate-500">Tema: <strong class="text-slate-800"><%= setlist.tema_pregacao %></strong></p>
+          <% } %>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            href="https://wa.me/?text=<%= encodeURIComponent(textoWhatsapp) %>"
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition"
+          >
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Enviar no WhatsApp</span>
+          </a>
+          <button
+            type="button"
+            onclick="copiarEscala(this)"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer"
+          >
+            <i data-lucide="copy" class="w-4 h-4 text-slate-500"></i>
+            <span>Copiar</span>
+          </button>
+          <a href="/louvor/setlist/<%= setlist.id %>/pdf" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition">
+            <i data-lucide="file-down" class="w-4 h-4 text-rose-500"></i>
+            <span>Folha PDF</span>
+          </a>
+          <% if (isLiderLouvor) { %>
+            <a href="/louvor/setlist/<%= setlist.id %>/editar" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/20 transition">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+              <span>Editar</span>
+            </a>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (setlist.observacoes) { %>
+        <div class="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-sm flex items-start gap-2.5">
+          <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+          <div><strong>Observações:</strong> <%= setlist.observacoes %></div>
+        </div>
+      <% } %>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- ORDEM DE EXECUÇÃO (8 cols) -->
+        <div class="xl:col-span-8 space-y-5">
+          <%
+            let ordemGlobal = 1;
+            const momentAccent = {
+              adoracao: 'bg-blue-600',
+              ofertas: 'bg-emerald-600',
+              ministracao_final: 'bg-indigo-600'
+            };
+          %>
+          <% MOMENTOS.forEach(mom => {
+            const itens = (musicasPorMomento && musicasPorMomento[mom.key]) || [];
+          %>
+            <section class="ic-card overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2.5 h-2.5 rounded-full <%= momentAccent[mom.key] %>"></span>
+                  <h3 class="font-display text-base font-bold text-slate-900"><%= mom.label %></h3>
+                </div>
+                <span class="text-xs font-semibold text-slate-500"><%= itens.length %> canção(ões)</span>
+              </div>
+
+              <% if (itens.length === 0) { %>
+                <div class="px-5 py-7 text-center text-xs text-slate-400">
+                  Nenhuma canção definida para este momento.
+                </div>
+              <% } else { %>
+                <div class="divide-y divide-slate-100">
+                  <% itens.forEach(item => {
+                    const tomExibir = item.tom_culto || item.tom_padrao;
+                    const podeBaixar = Boolean(item.arquivo_cifra || item.tem_cifra_texto);
+                  %>
+                    <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition">
+                      <div class="flex items-start gap-3.5 min-w-0">
+                        <span class="w-8 h-8 rounded-xl bg-slate-900 text-white font-display font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                          #<%= ordemGlobal++ %>
+                        </span>
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <a href="/louvor/musicas/<%= item.musica_id %><%= tomExibir ? '?tom=' + encodeURIComponent(tomExibir) : '' %>" class="font-display text-base font-bold text-slate-900 hover:text-blue-600 transition">
+                              <%= item.titulo %>
+                            </a>
+                            <% if (tomExibir) { %>
+                              <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">Tom <%= tomExibir %></span>
+                            <% } %>
+                            <% if (item.bpm) { %>
+                              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold"><%= item.bpm %> BPM</span>
+                            <% } %>
+                          </div>
+
+                          <p class="text-xs text-slate-500 mt-1">
+                            <%= item.artista || 'Artista não informado' %>
+                            <% if (item.ministro_musica) { %> · Ministro: <strong class="text-slate-700"><%= item.ministro_musica %></strong><% } %>
+                          </p>
+                          <% if (item.notas_execucao) { %>
+                            <p class="text-xs text-indigo-700 bg-indigo-50/70 inline-block px-2.5 py-1 rounded-lg mt-2">
+                              <%= item.notas_execucao %>
+                            </p>
+                          <% } %>
+                        </div>
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="/louvor/musicas/<%= item.musica_id %><%= tomExibir ? '?tom=' + encodeURIComponent(tomExibir) : '' %>" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+                          <i data-lucide="file-music" class="w-3.5 h-3.5"></i>
+                          <span>Ver Cifra</span>
+                        </a>
+                        <% if (podeBaixar) { %>
+                          <a href="/louvor/musicas/<%= item.musica_id %>/baixar<%= tomExibir ? '?tom=' + encodeURIComponent(tomExibir) : '' %>" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Baixar Cifra</span>
+                          </a>
+                        <% } %>
+                        <% if (item.link_video) { %>
+                          <a href="<%= item.link_video %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                            <i data-lucide="play-circle" class="w-3.5 h-3.5 text-rose-500"></i>
+                            <span>Vídeo</span>
+                          </a>
+                        <% } %>
+                      </div>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
+            </section>
+          <% }) %>
+        </div>
+
+        <!-- ESCALA & CONFIRMAÇÃO DE PRESENÇA (4 cols) -->
+        <div class="xl:col-span-4 space-y-5">
+          <section class="ic-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60">
+              <h3 class="font-display text-base font-bold text-slate-900">Equipe Escalada</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Confirme sua disponibilidade para este culto</p>
+            </div>
+
+            <% if (esc.length === 0) { %>
+              <div class="p-8 text-center text-xs text-slate-400">
+                Nenhum integrante escalado ainda.
+              </div>
+            <% } else { %>
+              <ul class="divide-y divide-slate-100">
+                <% esc.forEach(e => {
+                  const stBadge = e.status === 'confirmado'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : (e.status === 'indisponivel' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700');
+                  const stText = e.status === 'confirmado' ? 'Confirmado' : (e.status === 'indisponivel' ? 'Indisponível' : 'Pendente');
+                %>
+                  <li class="p-4 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <p class="text-sm font-bold text-slate-900"><%= e.nome %></p>
+                        <p class="text-xs text-slate-500"><%= e.funcao_culto %></p>
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold <%= stBadge %>"><%= stText %></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                      <form action="/louvor/escala/<%= e.id %>/status" method="POST" class="flex-1">
+                        <input type="hidden" name="status" value="confirmado" />
+                        <input type="hidden" name="redirectTo" value="/louvor/setlist/<%= setlist.id %>" />
+                        <button type="submit" class="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition cursor-pointer <%= e.status === 'confirmado' ? 'bg-emerald-600 text-white' : 'bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700' %>">
+                          Confirmar
+                        </button>
+                      </form>
+                      <form action="/louvor/escala/<%= e.id %>/status" method="POST" class="flex-1">
+                        <input type="hidden" name="status" value="indisponivel" />
+                        <input type="hidden" name="redirectTo" value="/louvor/setlist/<%= setlist.id %>" />
+                        <button type="submit" class="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition cursor-pointer <%= e.status === 'indisponivel' ? 'bg-rose-600 text-white' : 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700' %>">
+                          Indisponível
+                        </button>
+                      </form>
+                    </div>
+                  </li>
+                <% }) %>
+              </ul>
+            <% } %>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const textoWhatsappRaw = <%- JSON.stringify(textoWhatsapp) %>;
+    function copiarEscala(btn) {
+      navigator.clipboard.writeText(textoWhatsappRaw).then(() => {
+        const old = btn.innerHTML;
+        btn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-emerald-600"></i><span>Copiado!</span>';
+        if (window.lucide) window.lucide.createIcons();
+        setTimeout(() => {
+          btn.innerHTML = old;
+          if (window.lucide) window.lucide.createIcons();
+        }, 2000);
+      });
+    }
+  </script>
+
+<%- include('../partials/footer_modern') %>

@@ -1,0 +1,12 @@
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mic-arch-fav" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+  </defs>
+  <path d="M22 4C12.06 4 6 11.4 6 21.5V37C6 38.66 7.34 40 9 40H35C36.66 40 38 38.66 38 37V21.5C38 11.4 31.94 4 22 4Z" fill="url(#mic-arch-fav)"/>
+  <rect x="20.2" y="11" width="3.6" height="17" rx="1.8" fill="#FFFFFF"/>
+  <rect x="14.5" y="16.2" width="15" height="3.6" rx="1.8" fill="#FFFFFF"/>
+  <path d="M15.5 40V34.5C15.5 30.91 18.41 28 22 28C25.59 28 28.5 30.91 28.5 34.5V40" fill="#FFFFFF" fill-opacity="0.24"/>
+</svg>
