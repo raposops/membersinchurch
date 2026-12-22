@@ -18,6 +18,7 @@ const permissoes = require('./utils/permissoes');
 const asaas = require('./utils/asaas');
 const security = require('./utils/security');
 const mailer = require('./utils/mailer');
+const uploadsHelper = require('./utils/uploads');
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -83,6 +84,7 @@ app.use(express.json());
 app.use(express.static('public'));
 app.use('/uploads', express.static('uploads'));
 app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
+app.use('/uploads', uploadsHelper.criarMiddlewareServirUploads(pgPool));
 app.use(bodyParser.urlencoded({ extended: true }));
 
 
@@ -795,6 +797,7 @@ app.post("/cadastro_membros", verificarAutenticacao, verificarCargo(['pastores',
 
   if (req.file) {
     caminhoFoto = "/uploads/" + req.file.filename;
+    await uploadsHelper.salvarArquivoDiscoNoBanco(pgPool, req.file.path, caminhoFoto, req.file.mimetype).catch(() => {});
   } else if (capturedImage) {
     const parsed = security.parseSafeBase64Image(capturedImage);
     if (parsed) {
@@ -802,6 +805,7 @@ app.post("/cadastro_membros", verificarAutenticacao, verificarCargo(['pastores',
       const caminhoFisico = path.join(__dirname, "public", "uploads", nomeArquivo);
       fs.writeFileSync(caminhoFisico, parsed.buffer);
       caminhoFoto = "/uploads/" + nomeArquivo;
+      await uploadsHelper.salvarBufferNoBanco(pgPool, caminhoFoto, parsed.buffer).catch(() => {});
     }
   }
 
@@ -1324,9 +1328,11 @@ app.post('/editar/:id', verificarAutenticacao, verificarCargo(['pastores', 'teso
       const filePath = path.join(__dirname, 'public', 'uploads', fileName);
       fs.writeFileSync(filePath, parsed.buffer);
       fotoPath = `/uploads/${fileName}`;
+      await uploadsHelper.salvarBufferNoBanco(pgPool, fotoPath, parsed.buffer).catch(() => {});
     }
   } else if (req.file) {
     fotoPath = `/uploads/${req.file.filename}`;
+    await uploadsHelper.salvarArquivoDiscoNoBanco(pgPool, req.file.path, fotoPath, req.file.mimetype).catch(() => {});
   }
 
   try {
@@ -1730,6 +1736,7 @@ app.post('/igreja/configuracoes', verificarAdmin, upload.single('igreja_logo'), 
     }
     if (req.file) {
       logoFinal = `/uploads/${req.file.filename}`;
+      await uploadsHelper.salvarArquivoDiscoNoBanco(pgPool, req.file.path, logoFinal, req.file.mimetype).catch(() => {});
     }
 
     await pgPool.query(

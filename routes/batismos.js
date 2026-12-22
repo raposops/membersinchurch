@@ -5,6 +5,7 @@ const multer = require('multer');
 const PDFDocument = require('pdfkit');
 const mailer = require('../utils/mailer');
 const { escapeHtml } = require('../utils/security');
+const uploadsHelper = require('../utils/uploads');
 
 const router = express.Router();
 
@@ -118,8 +119,15 @@ function gerarCertificadoPdfBuffer(ctx) {
     const ink = ctx.corTexto || '#0f172a';
     let usouModeloProprio = false;
 
-    // 1. Fundo: modelo próprio da igreja OU modelo padrão elegante
-    if (ctx.modeloUrl) {
+    // 1. Fundo: modelo próprio da igreja (disco ou banco) OU modelo padrão elegante
+    if (ctx.modeloBuffer) {
+      try {
+        doc.image(ctx.modeloBuffer, 0, 0, { width: W, height: H });
+        usouModeloProprio = true;
+      } catch (e) {
+        console.error('Erro ao aplicar imagem de fundo no PDF:', e.message);
+      }
+    } else if (ctx.modeloUrl) {
       const absBg = path.join(__dirname, '..', 'public', ctx.modeloUrl.replace(/^\/+/, ''));
       if (fs.existsSync(absBg)) {
         try {
@@ -430,6 +438,7 @@ module.exports = function createBatismosRouter(pgPool) {
       if (req.file) {
         modeloUrl = `/uploads/certificados/${req.file.filename}`;
         modeloNome = req.file.originalname;
+        await uploadsHelper.salvarArquivoDiscoNoBanco(pgPool, req.file.path, modeloUrl, req.file.mimetype).catch(() => {});
       }
 
       await pgPool.query(
@@ -498,6 +507,10 @@ module.exports = function createBatismosRouter(pgPool) {
 
       const batismo = batRes.rows[0];
       const ctx = montarContextoCertificado(batismo, igreja);
+      if (ctx.modeloUrl) {
+        const loadedBg = await uploadsHelper.obterBufferUpload(pgPool, ctx.modeloUrl).catch(() => null);
+        if (loadedBg) ctx.modeloBuffer = loadedBg.buffer;
+      }
       const pdfBuffer = await gerarCertificadoPdfBuffer(ctx);
       const safeName = (batismo.nome || 'batizando').replace(/[^a-zA-Z0-9_-]/g, '_');
 
@@ -534,6 +547,10 @@ module.exports = function createBatismosRouter(pgPool) {
       }
 
       const ctx = montarContextoCertificado(batismo, igreja);
+      if (ctx.modeloUrl) {
+        const loadedBg = await uploadsHelper.obterBufferUpload(pgPool, ctx.modeloUrl).catch(() => null);
+        if (loadedBg) ctx.modeloBuffer = loadedBg.buffer;
+      }
       const pdfBuffer = await gerarCertificadoPdfBuffer(ctx);
       const safeName = (batismo.nome || 'batizando').replace(/[^a-zA-Z0-9_-]/g, '_');
 

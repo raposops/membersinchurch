@@ -4,6 +4,7 @@ const fs = require('fs');
 const multer = require('multer');
 const PDFDocument = require('pdfkit');
 const permissoes = require('../utils/permissoes');
+const uploadsHelper = require('../utils/uploads');
 
 const router = express.Router();
 
@@ -252,6 +253,9 @@ module.exports = function createLouvorRouter(pgPool) {
 
     const arquivoCifra = req.file ? `/uploads/cifras/${req.file.filename}` : null;
     const arquivoCifraNome = req.file ? req.file.originalname : null;
+    if (req.file && arquivoCifra) {
+      await uploadsHelper.salvarArquivoDiscoNoBanco(pgPool, req.file.path, arquivoCifra, req.file.mimetype).catch(() => {});
+    }
     const bpmNum = bpm && !isNaN(parseInt(bpm, 10)) ? parseInt(bpm, 10) : null;
 
     try {
@@ -308,6 +312,7 @@ module.exports = function createLouvorRouter(pgPool) {
       if (req.file) {
         arquivoCifra = `/uploads/cifras/${req.file.filename}`;
         arquivoCifraNome = req.file.originalname;
+        await uploadsHelper.salvarArquivoDiscoNoBanco(pgPool, req.file.path, arquivoCifra, req.file.mimetype).catch(() => {});
       }
 
       await pgPool.query(
@@ -389,9 +394,12 @@ module.exports = function createLouvorRouter(pgPool) {
 
       // 1) Se há arquivo anexado e não foi solicitado explicitamente PDF do texto
       if (m.arquivo_cifra && formato !== 'pdf' && semitons === 0) {
-        const absPath = path.join(__dirname, '..', 'public', m.arquivo_cifra.replace(/^\/+/, ''));
-        if (fs.existsSync(absPath)) {
-          return res.download(absPath, m.arquivo_cifra_nome || path.basename(absPath));
+        const loaded = await uploadsHelper.obterBufferUpload(pgPool, m.arquivo_cifra).catch(() => null);
+        if (loaded && loaded.buffer) {
+          const nomeDownload = (m.arquivo_cifra_nome || path.basename(m.arquivo_cifra)).replace(/["\r\n]/g, '');
+          res.setHeader('Content-Type', loaded.mimeType || 'application/octet-stream');
+          res.setHeader('Content-Disposition', `attachment; filename="${nomeDownload}"`);
+          return res.send(loaded.buffer);
         }
       }
 
