@@ -1,0 +1,17 @@
+node_modules
+.git
+.gitignore
+.env
+.env.*
+backup.sql
+*.sql
+*.db
+*.sqlite
+*.sqlite3
+*.log
+public/uploads/*
+!public/uploads/.gitkeep
+uploads/*
+!uploads/.gitkeep
+views/uploads
+README.md
