@@ -2,6 +2,7 @@
 require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
+const pgSession = require('connect-pg-simple')(session);
 const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
@@ -93,6 +94,13 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
   
 app.use(session({
+  store: new pgSession({
+    pool: pgPool,
+    tableName: 'user_sessions',
+    schemaName: 'public',
+    createTableIfMissing: false,
+    pruneSessionInterval: 60 * 15
+  }),
   secret: security.getSessionSecret(),
   resave: false,
   saveUninitialized: false,
